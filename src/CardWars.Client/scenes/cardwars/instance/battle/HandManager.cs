@@ -19,7 +19,7 @@ public partial class HandManager : Control
 	public const float HoverRaiseAmount = 300.0f;
 	public const float SelectedLowerAmount = 180.0f;
 	public const int IndexGap = 3;
-	public int HoverZIndex => _cards.Count * IndexGap;
+	public int HoverZIndex => _cardOrder.Count * IndexGap;
 
 	public Vector2 CardScale = Vector2.One * 0.25f; // 0.15f;
 
@@ -36,7 +36,8 @@ public partial class HandManager : Control
 		BattleInstance = battleInstance;
 	}
 
-	private Dictionary<EntityId, CardDisplay> _cards = [];
+	private readonly Dictionary<EntityId, CardDisplay> _cards = [];
+	private readonly List<EntityId> _cardOrder = [];
 	public IReadOnlyDictionary<EntityId, CardDisplay> Cards => _cards;
 
 	private Node? _isHoldingCardChanged;
@@ -170,6 +171,7 @@ public partial class HandManager : Control
 		card.SetData(entity.Data, instance.Registry);
 		card.SetDisplay(CardDisplay.DisplayType.Full);
 		_cards[id] = card;
+		_cardOrder.Add(id);
 		ArrangeCard();
 	}
 
@@ -178,6 +180,7 @@ public partial class HandManager : Control
 		if (_cards.TryGetValue(id, out var c))
 		{
 			_cards.Remove(id);
+			_cardOrder.Remove(id);
 
 			if (HoveredCard == c) HoveredCard = null;
 
@@ -291,7 +294,10 @@ public partial class HandManager : Control
 
 	private void ArrangeCard()
 	{
-		var cards = _cards.Select(s => s.Value).ToList();
+		var cards = _cardOrder
+			.Where(_cards.ContainsKey)
+			.Select(id => _cards[id])
+			.ToList();
 		int totalCard = cards.Count;
 		if (totalCard == 0)
 		{
