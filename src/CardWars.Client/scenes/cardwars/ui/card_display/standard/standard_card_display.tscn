@@ -33,7 +33,7 @@ shader_parameter/blur_amount = 2.000000095
 shader_parameter/saturation = 1.6
 shader_parameter/tint = Color(0.03137255, 0.039215688, 0.08627451, 0.4509804)
 
-[node name="StandardCardDisplay" type="Control" unique_id=934905130 node_paths=PackedStringArray("BackgroundArt", "MainArt", "PtContainer", "PtLabel", "HrtContainer", "HrtLabel", "NameLabel", "WorldLabel", "CardTypeLabel", "SideStatsContainer", "BtmDivStarTexture", "BtmDivGradTexture", "StatContainer", "HpLabel", "AtkLabel", "FlavourTextLabel", "AbilitiesContainer")]
+[node name="StandardCardDisplay" type="Control" unique_id=934905130 node_paths=PackedStringArray("BackgroundArt", "MainArt", "PtContainer", "PtLabel", "HrtContainer", "HrtLabel", "NameLabel", "WorldLabel", "CardTypeLabel", "SideStatsContainer", "BtmDivStarTexture", "BtmDivGradTexture", "TopDivider", "StatContainer", "HpLabel", "AtkLabel", "FlavourTextLabel", "AbilitiesContainer")]
 layout_mode = 3
 anchors_preset = 0
 offset_right = 1408.0
@@ -52,6 +52,7 @@ CardTypeLabel = NodePath("InfoContainer/TopInfoContainer/NameInfoContainer/HBoxC
 SideStatsContainer = NodePath("InfoContainer/MarginContainer/SideStatsContainer")
 BtmDivStarTexture = NodePath("InfoContainer/TopInfoContainer/NameInfoContainer/HBoxContainer/RightInfoContainer/BottomDivider/StarTexture")
 BtmDivGradTexture = NodePath("InfoContainer/TopInfoContainer/NameInfoContainer/HBoxContainer/RightInfoContainer/BottomDivider/GradientTexture")
+TopDivider = NodePath("InfoContainer/TopDivider")
 StatContainer = NodePath("InfoContainer/BottomInfoContainer/MainInfoContainer/MainInfoContainer/StatContainer")
 HpLabel = NodePath("InfoContainer/BottomInfoContainer/MainInfoContainer/MainInfoContainer/StatContainer/HBoxContainer/HpContainer/HBoxContainer/Label")
 AtkLabel = NodePath("InfoContainer/BottomInfoContainer/MainInfoContainer/MainInfoContainer/StatContainer/HBoxContainer/AtkContainer/HBoxContainer/Label")

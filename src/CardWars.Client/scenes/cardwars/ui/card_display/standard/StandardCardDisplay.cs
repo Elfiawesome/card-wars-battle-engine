@@ -21,6 +21,7 @@ public partial class StandardCardDisplay : CardDisplay
 	[Export] VBoxContainer? SideStatsContainer;
 	[Export] TextureRect? BtmDivStarTexture;
 	[Export] TextureRect? BtmDivGradTexture;
+	[Export] ColorRect? TopDivider;
 	[Export] MarginContainer? StatContainer;
 	[Export] Label? HpLabel;
 	[Export] Label? AtkLabel;
@@ -47,6 +48,7 @@ public partial class StandardCardDisplay : CardDisplay
 		if (SideStatsContainer is not { } sideStatsContainer) return;
 		if (BtmDivStarTexture is not { } btmDivStarTexture) return;
 		if (BtmDivGradTexture is not { } btmDivGradTexture) return;
+		if (TopDivider is not { } topDivider) return;
 		if (StatContainer is not { } statContainer) return;
 		if (HpLabel is not { } hpLabel) return;
 		if (AtkLabel is not { } atkLabel) return;
@@ -81,9 +83,14 @@ public partial class StandardCardDisplay : CardDisplay
 
 		var cardType = data.GetString("card_type");
 		cardTypeLabel.Text = cardType;
+
+		// 2979ff -> Units
+		// 64f03a -> Spells 
+		// ff2929 -> Heroes
 		switch (cardType)
 		{
 			case "unit":
+				ChangeDividerColor(new Color("2979ff"));
 				statContainer.Visible = true;
 				ptContainer.Visible = true;
 				abilitiesContainer.Visible = true;
@@ -150,10 +157,12 @@ public partial class StandardCardDisplay : CardDisplay
 
 				break;
 			case "spell":
+				ChangeDividerColor(new Color("64f03a"));
 				ptContainer.Visible = true;
 				Size = PortraitSize;
 				break;
 			case "hero":
+				ChangeDividerColor(new Color("ff2929"));
 				hrtContainer.Visible = true;
 				Size = LandscapeSize;
 				break;
@@ -201,5 +210,25 @@ public partial class StandardCardDisplay : CardDisplay
 		mainArt.OffsetTop = shift.Y;
 		mainArt.OffsetRight = shift.X;
 		mainArt.OffsetBottom = shift.Y;
+	}
+
+	public void ChangeDividerColor(Color color)
+	{
+
+		if (BtmDivStarTexture is not { } btmDivStarTexture) return;
+		if (BtmDivGradTexture is not { } btmDivGradTexture) return;
+		if (TopDivider is not { } topDivider) return;
+
+		btmDivStarTexture.Modulate = color;
+		btmDivGradTexture.Texture = new GradientTexture1D
+		{
+			Gradient = new Gradient()
+			{
+				Offsets = [0, 0.6f, 1.0f],
+				Colors = [color, new Color(1, 1, 1, 15 / 255), new Color(0, 0, 0, 0)]
+			}
+		};
+
+		topDivider.Color = color;
 	}
 }
