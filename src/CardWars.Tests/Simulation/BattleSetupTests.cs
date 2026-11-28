@@ -3,6 +3,8 @@ using CardWars.BattleEngine.Vanilla.Features;
 using CardWars.Tests.Support;
 using Xunit;
 using CardWars.BattleEngine.Vanilla.State;
+using CardWars.Core.Data.Tags;
+using CardWars.Vanilla.Shared;
 
 namespace CardWars.Tests.Simulation;
 
@@ -14,7 +16,7 @@ public sealed class BattleSetupTests
 		var battle = BattleTestHarness.Create();
 		var player = battle.Player1;
 
-		Assert.Single(player.DeckIds);
+		Assert.Equal(2, player.DeckIds.Count);
 		Assert.Single(player.BattlefieldIds);
 		Assert.Empty(player.HandCardIds);
 		Assert.Equal(5, battle.DeckOf(player.Id).CardIds.Count);
@@ -61,6 +63,49 @@ public sealed class BattleSetupTests
 		Assert.Equal(cardId, card.Id);
 		Assert.DoesNotContain(cardId, deck.CardIds);
 		Assert.Contains(cardId, battle.Player1.HandCardIds);
+	}
+
+	[Fact]
+	public void DrawCard_FromSpellDeck_DrawsSpell()
+	{
+		var battle = BattleTestHarness.Create();
+
+		var card = battle.DrawCard(battle.Player1Id, SharedIds.DeckTypes.Spell);
+
+		Assert.True(card.IsSpell);
+	}
+
+	[Fact]
+	public void HealSpell_HealsFriendlyUnitAndGoesToGraveyard()
+	{
+		var battle = BattleTestHarness.Create();
+		var unit = battle.DrawAndPlay(battle.Player1Id, new UnitSlotPos(0, 0));
+		var slot = battle.SlotOf(battle.Player1Id, new UnitSlotPos(0, 0));
+		var spell = battle.DrawCard(battle.Player1Id, SharedIds.DeckTypes.Spell);
+		unit.Data.Set("hp", new IntTag(1));
+		var ptBefore = battle.Player1.Pt;
+
+		battle.CastSpell(battle.Player1Id, spell, slot.Id);
+
+		Assert.Equal(unit.HpMax, unit.Hp);
+		Assert.DoesNotContain(spell.Id, battle.Player1.HandCardIds);
+		Assert.Contains(spell.Id, battle.Player1.GraveyardCardIds);
+		Assert.Equal(ptBefore - spell.Pt, battle.Player1.Pt);
+	}
+
+	[Fact]
+	public void DrawCard_FromAnotherPlayersDeck_IsRejected()
+	{
+		var battle = BattleTestHarness.Create();
+		var deck = battle.DeckOf(battle.Player2Id);
+		var cardCount = deck.CardIds.Count;
+
+		battle.Engine.HandleInput(
+			battle.Player1Id,
+			new DrawCardRequestInput(deck.Id, battle.Player1Id));
+
+		Assert.Equal(cardCount, deck.CardIds.Count);
+		Assert.Empty(battle.Player1.HandCardIds);
 	}
 
 	[Fact]

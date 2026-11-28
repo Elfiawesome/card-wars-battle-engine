@@ -60,11 +60,16 @@ public partial class BattleInstance : ClientInstance
 				SendInput(new EndTurnRequestInput());
 			}
 			if (inputEventKey.Keycode == Key.Q && inputEventKey.Pressed)
-			{
-				var myDeck = State.OfType<Deck>().First(deck => deck.OwnerPlayerId == MyPlayerId);
-				SendInput(new DrawCardRequestInput(myDeck.Id, MyPlayerId));
-			}
+				DrawFromDeck(SharedIds.DeckTypes.Unit);
+			if (inputEventKey.Keycode == Key.E && inputEventKey.Pressed)
+				DrawFromDeck(SharedIds.DeckTypes.Spell);
 		}
+	}
+
+	private void DrawFromDeck(ResourceId deckType)
+	{
+		var deck = State.OfType<Deck>().FirstOrDefault(deck => deck.OwnerPlayerId == MyPlayerId && deck.DeckType == deckType);
+		if (deck is not null) SendInput(new DrawCardRequestInput(deck.Id, MyPlayerId));
 	}
 
 	public override void _Ready()

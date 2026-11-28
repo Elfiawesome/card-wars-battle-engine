@@ -1,0 +1,69 @@
+{
+	"name": "Bandage",
+	"pt": 1,
+	"heal": 20,
+	"textures": {
+		"main": "cardwars:texture/icon/abilities/active",
+		"background": "cardwars:texture/cards/heroes/universal"
+	},
+	"target_filter": {
+		"_type": "cardwars:script/expression/and",
+		"left": {
+			"_type": "cardwars:script/expression/and",
+			"left": {
+				"_type": "cardwars:script/expression/is_entity_type",
+				"value": {
+					"_type": "cardwars:script/expression/variable",
+					"name": "cardwars:candidate"
+				},
+				"entity_type": "cardwars:battle/entity/unit_slot"
+			},
+			"right": {
+				"_type": "cardwars:script/expression/not_equals",
+				"left": {
+					"_type": "cardwars:script/expression/member",
+					"target": {
+						"_type": "cardwars:script/expression/variable",
+						"name": "cardwars:candidate"
+					},
+					"member": "holding_card_id"
+				},
+				"right": {
+					"_type": "cardwars:script/expression/literal",
+					"value": null
+				}
+			}
+		},
+		"right": {
+			"_type": "cardwars:script/expression/equals",
+			"left": {
+				"_type": "cardwars:script/expression/member",
+				"target": {
+					"_type": "cardwars:script/expression/variable",
+					"name": "cardwars:candidate"
+				},
+				"member": "owner_battlefield_id"
+			},
+			"right": {
+				"_type": "cardwars:script/expression/index",
+				"target": {
+					"_type": "cardwars:script/expression/member",
+					"target": {
+						"_type": "cardwars:script/expression/variable",
+						"name": "cardwars:player"
+					},
+					"member": "battlefield_ids"
+				},
+				"index": {
+					"_type": "cardwars:script/expression/literal",
+					"value": 0
+				}
+			}
+		}
+	},
+	"intrinsic_behaviours": [
+		{
+			"resource": "cardwars:heal_unit_spell_behaviour"
+		}
+	]
+}

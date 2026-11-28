@@ -3,6 +3,7 @@ using CardWars.BattleEngine.Vanilla.Entity;
 using CardWars.BattleEngine.Vanilla.Features;
 using CardWars.Core.Data.Tags;
 using CardWars.Core.Registry;
+using CardWars.Vanilla.Shared;
 using CardWars.BattleEngine.Vanilla.State;
 
 namespace CardWars.Tests.Support;
@@ -46,7 +47,13 @@ internal sealed class BattleTestHarness
 		=> Require<Player>(playerId);
 
 	public Deck DeckOf(EntityId playerId)
-		=> Require<Deck>(Player(playerId).DeckIds.Single());
+		=> DeckOf(playerId, SharedIds.DeckTypes.Unit);
+
+	public Deck DeckOf(EntityId playerId, ResourceId deckType)
+		=> Player(playerId).DeckIds
+			.Select(id => State.Get<Deck>(id))
+			.OfType<Deck>()
+			.Single(deck => deck.DeckType == deckType);
 
 	public Battlefield BattlefieldOf(EntityId playerId)
 		=> Require<Battlefield>(Player(playerId).BattlefieldIds.Single());
@@ -87,8 +94,11 @@ internal sealed class BattleTestHarness
 		=> HeroesOf(playerId).Single();
 
 	public GenericCard DrawCard(EntityId playerId)
+		=> DrawCard(playerId, SharedIds.DeckTypes.Unit);
+
+	public GenericCard DrawCard(EntityId playerId, ResourceId deckType)
 	{
-		var deck = DeckOf(playerId);
+		var deck = DeckOf(playerId, deckType);
 		var cardId = deck.CardIds.FirstOrDefault();
 		if (cardId.IsNone) throw new InvalidOperationException($"Deck [{deck.Id}] is empty");
 
@@ -108,6 +118,16 @@ internal sealed class BattleTestHarness
 		{
 			CardId = card.Id,
 			TargetEntityId = slot.Id
+		});
+	}
+
+	public void CastSpell(EntityId playerId, GenericCard spell, EntityId targetId)
+	{
+		using var allowance = AllowInput(playerId);
+		Engine.HandleInput(playerId, new UseCardRequestInput
+		{
+			CardId = spell.Id,
+			TargetEntityId = targetId
 		});
 	}
 

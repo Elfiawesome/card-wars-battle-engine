@@ -1,11 +1,23 @@
 {
 	"_type": "cardwars:player/profile",
-	"current_deck": [
-		"cardwars:cards/units/plantvszombies/cob_cannon",
-		"cardwars:cards/units/redalert3/apocalypse_tank",
-		"cardwars:cards/units/redalert3/assault_destroyer",
-		"cardwars:cards/units/southpark/fastpass",
-		"cardwars:cards/units/madnesscombat/auditor"
+	"decks": [
+		{
+			"deck_type": "cardwars:deck_types/unit",
+			"cards": [
+				"cardwars:cards/units/plantvszombies/cob_cannon",
+				"cardwars:cards/units/redalert3/apocalypse_tank",
+				"cardwars:cards/units/redalert3/assault_destroyer",
+				"cardwars:cards/units/southpark/fastpass",
+				"cardwars:cards/units/madnesscombat/auditor"
+			]
+		},
+		{
+			"deck_type": "cardwars:deck_types/spell",
+			"cards": [
+				"cardwars:cards/spells/bandage",
+				"cardwars:cards/spells/bandage"
+			]
+		}
 	],
 	"heroes": [
 		"cardwars:cards/heroes/captain"

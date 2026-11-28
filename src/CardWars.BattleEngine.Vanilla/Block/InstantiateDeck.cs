@@ -2,12 +2,14 @@ using CardWars.BattleEngine.Block;
 using CardWars.BattleEngine.State;
 using CardWars.BattleEngine.Vanilla.Entity;
 using CardWars.Core.Data.Attributes;
+using CardWars.Core.Registry;
 
 namespace CardWars.BattleEngine.Vanilla.Block;
 
 [DataTagType()]
 public record class InstantiateDeckBlock(
-	[property: DataTag] EntityId Id
+	[property: DataTag] EntityId Id,
+	[property: DataTag] ResourceId DeckType
 ) : IBlock;
 
 public class InstantiateDeckBlockHandler : IBlockHandler<InstantiateDeckBlock>
@@ -18,6 +20,6 @@ public class InstantiateDeckBlockHandler : IBlockHandler<InstantiateDeckBlock>
 		{
 			return;
 		}
-		context.Add(new Deck(request.Id));
+		context.Add(new Deck(request.Id) { DeckType = request.DeckType });
 	}
 }

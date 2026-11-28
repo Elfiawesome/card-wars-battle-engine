@@ -4,6 +4,7 @@ using CardWars.BattleEngine.Input;
 using CardWars.BattleEngine.State;
 using CardWars.BattleEngine.Vanilla.Block;
 using CardWars.BattleEngine.Vanilla.Entity;
+using CardWars.BattleEngine.Vanilla.Rules;
 using CardWars.Core.Data.Attributes;
 
 namespace CardWars.BattleEngine.Vanilla.Features;
@@ -19,7 +20,13 @@ public class DrawCardRequestInputHandler : IInputHandler<DrawCardRequestInput>
 {
 	public void Handle(InputContext context, DrawCardRequestInput request)
 	{
-		if (context.Transaction.State.Require<Deck>(request.DeckId) is not { } deck) return;
+		var validator = new BattleActionValidator(context.Transaction.Registry);
+		if (!validator.CanDrawCard(context.Transaction.State, request.ReceivedPlayerId, request.DeckId, out var reason))
+		{
+			context.Logger.Warn($"Draw rejected: {reason}");
+			return;
+		}
+
 		context.Transaction.QueueEvent(new DrawCardRequestEvent() { PlayerId = request.ReceivedPlayerId, DeckId = request.DeckId });
 	}
 }

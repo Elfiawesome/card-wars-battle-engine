@@ -40,40 +40,42 @@ public class PlayerJoinedEventHandler : IEventHandler<PlayerJoinedEvent>
 			batch.Blocks.Add(new SetGameRuleBlock(ruleId));
 		batch.Blocks.Add(new ModifyPlayerPtBlock(request.PlayerId, rules.GetPtForRound(context.State.Ext.GetOrCreate<CardWarsBattleState>().Turn.RoundNumber)));
 
-		// Create new deck
-		var deckId = EntityId.New();
-		batch.Blocks.Add(new InstantiateDeckBlock(deckId));
-		batch.Blocks.Add(new AttachDeckToPlayerBlock(request.PlayerId, deckId));
-
-		// Populate deck with card
-		foreach (var defId in setup.Deck)
+		// Create and populate each deck
+		foreach (var deckSetup in setup.Decks)
 		{
-			var def = definitions.CardDefinitions.Get(defId)?.Clone();
-			var cardId = EntityId.New();
+			var deckId = EntityId.New();
+			batch.Blocks.Add(new InstantiateDeckBlock(deckId, deckSetup.DeckType));
+			batch.Blocks.Add(new AttachDeckToPlayerBlock(request.PlayerId, deckId));
 
-			// Add other data in a card that may not exist
-			if (def is not null)
+			foreach (var defId in deckSetup.Cards)
 			{
-				switch (def.GetString("card_type"))
-				{
-					case "unit":
-						if (!def.Has("hp_max")) def.Set("hp_max", def.GetInt("hp"));
-						if (!def.Has("atk_max")) def.Set("atk_max", def.GetInt("atk"));
-						if (!def.Has("pt_max")) def.Set("pt_max", def.GetInt("pt"));
-						if (!def.Has("charge")) def.Set("charge", 1);
-						if (!def.Has("charge_max")) def.Set("charge_max", def.GetInt("charge"));
-						break;
-					case "spell":
-						break;
-					case "hero":
-						if (!def.Has("hrt")) def.Set("hrt", 0);
-						if (!def.Has("hrt_max")) def.Set("hrt_max", def.GetInt("hrt"));
-						break;
-				}
-			}
+				var def = definitions.CardDefinitions.Get(defId)?.Clone();
+				var cardId = EntityId.New();
 
-			batch.Blocks.Add(new InstantiateCardBlock(cardId, def));
-			batch.Blocks.Add(new AttachCardToDeckBlock(deckId, cardId));
+				// Add other data in a card that may not exist
+				if (def is not null)
+				{
+					switch (def.GetString("card_type"))
+					{
+						case "unit":
+							if (!def.Has("hp_max")) def.Set("hp_max", def.GetInt("hp"));
+							if (!def.Has("atk_max")) def.Set("atk_max", def.GetInt("atk"));
+							if (!def.Has("pt_max")) def.Set("pt_max", def.GetInt("pt"));
+							if (!def.Has("charge")) def.Set("charge", 1);
+							if (!def.Has("charge_max")) def.Set("charge_max", def.GetInt("charge"));
+							break;
+						case "spell":
+							break;
+						case "hero":
+							if (!def.Has("hrt")) def.Set("hrt", 0);
+							if (!def.Has("hrt_max")) def.Set("hrt_max", def.GetInt("hrt"));
+							break;
+					}
+				}
+
+				batch.Blocks.Add(new InstantiateCardBlock(cardId, def));
+				batch.Blocks.Add(new AttachCardToDeckBlock(deckId, cardId));
+			}
 		}
 
 		// Create new Battlefield

@@ -44,13 +44,25 @@ internal static class TestSupport
 
 	public static PlayerBattleSetup DefaultBattleSetup() => new()
 	{
-		Deck =
+		Decks =
 		[
-			TestCards.CobCannon,
-			TestCards.ApocalypseTank,
-			TestCards.AssaultDestroyer,
-			TestCards.Fastpass,
-			TestCards.Auditor
+			new PlayerDeck
+			{
+				DeckType = SharedIds.DeckTypes.Unit,
+				Cards =
+				[
+					TestCards.CobCannon,
+					TestCards.ApocalypseTank,
+					TestCards.AssaultDestroyer,
+					TestCards.Fastpass,
+					TestCards.Auditor
+				]
+			},
+			new PlayerDeck
+			{
+				DeckType = SharedIds.DeckTypes.Spell,
+				Cards = [TestCards.BandageSpell]
+			}
 		],
 		Heroes = [TestCards.CaptainHero]
 	};

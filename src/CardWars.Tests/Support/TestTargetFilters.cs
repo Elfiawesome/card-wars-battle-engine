@@ -35,4 +35,25 @@ internal static class TestTargetFilters
 
 		return new AndExpression(new AndExpression(isUnitSlot, isEmpty), sameOwner);
 	}
+
+	public static IExpression CreateFriendlyUnitSpellTargetFilter()
+	{
+		var candidate = new VariableExpression(TargetBindings.Candidate);
+		var player = new VariableExpression(TargetBindings.Player);
+
+		var isUnitSlot = new IsEntityTypeExpression(
+			candidate,
+			CardWarsIds.Vanilla("battle/entity/unit_slot"));
+		var isOccupied = new NotEqualsExpression(
+			new MemberExpression(candidate, "holding_card_id"),
+			new LiteralExpression(new NullTag()));
+		var ownerBattlefield = new IndexExpression(
+			new MemberExpression(player, "battlefield_ids"),
+			new LiteralExpression(new IntTag(0)));
+		var isFriendly = new EqualsExpression(
+			new MemberExpression(candidate, "owner_battlefield_id"),
+			ownerBattlefield);
+
+		return new AndExpression(new AndExpression(isUnitSlot, isOccupied), isFriendly);
+	}
 }

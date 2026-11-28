@@ -12,6 +12,17 @@ public sealed class BattleActionValidator(BattleEngineRegistry registry)
 	private readonly AttackResolver _attackResolver = new(registry);
 	private readonly CardTargetFilterEvaluator _targetFilter = new(registry.DataDriven);
 
+	// --- Drawing Cards ---
+	public bool CanDrawCard(GameState state, EntityId playerId, EntityId deckId, out string? reason)
+	{
+		reason = null;
+		if (!CanAct(state, playerId)) { reason = $"player [{playerId}] is not allowed to act"; return false; }
+		if (state.Get<Deck>(deckId) is not { } deck) { reason = $"deck [{deckId}] was not found"; return false; }
+		if (deck.OwnerPlayerId != playerId) { reason = $"deck [{deckId}] is not owned by player [{playerId}]"; return false; }
+		if (deck.CardIds.Count == 0) { reason = $"deck [{deckId}] is empty"; return false; }
+		return true;
+	}
+
 	// --- Playing Cards ---
 	// If a player can do inputs
 	public bool CanAct(GameState state, EntityId playerId)

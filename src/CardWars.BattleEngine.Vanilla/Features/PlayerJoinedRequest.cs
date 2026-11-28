@@ -6,12 +6,13 @@ using CardWars.BattleEngine.Vanilla.Entity;
 using CardWars.BattleEngine.Vanilla.State;
 using CardWars.Core.Data.Attributes;
 using CardWars.Core.Registry;
+using CardWars.Vanilla.Shared;
 
 namespace CardWars.BattleEngine.Vanilla.Features;
 
 public sealed class PlayerBattleSetup
 {
-	[DataTag] public List<ResourceId> Deck { get; set; } = [];
+	[DataTag] public List<PlayerDeck> Decks { get; set; } = [];
 	[DataTag] public List<ResourceId> Heroes { get; set; } = [];
 }
 

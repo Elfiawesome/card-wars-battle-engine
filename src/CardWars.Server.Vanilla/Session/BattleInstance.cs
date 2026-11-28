@@ -59,28 +59,12 @@ public class BattleInstance : ServerInstance
 	private static PlayerBattleSetup? CreateBattleSetup(PlayerSession player, out string? reason)
 	{
 		var profile = player.GetSetComponent<ProfilePlayerDataComponent>(SharedIds.PlayerData.Profile).Profile;
-		if (profile is null)
-		{
-			reason = "player has no profile";
-			return null;
-		}
-
-		if (profile.CurrentDeck.Count == 0)
-		{
-			reason = "player profile has no deck";
-			return null;
-		}
-
-		if (profile.Heroes.Count == 0)
-		{
-			reason = "player profile has no heroes";
-			return null;
-		}
+		if (profile is null) { reason = "player has no profile"; return null; }
 
 		reason = null;
 		return new PlayerBattleSetup
 		{
-			Deck = [.. profile.CurrentDeck],
+			Decks = [.. profile.Decks.Select(deck => deck.Copy())],
 			Heroes = [.. profile.Heroes]
 		};
 	}

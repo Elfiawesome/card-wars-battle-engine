@@ -24,22 +24,42 @@ public sealed class BattleEntryValidationTests
 			Heroes = [TestCards.CaptainHero]
 		});
 		Assert.False(instance.CanAddPlayer(player, out var missingDeckReason));
-		Assert.Contains("deck", missingDeckReason);
+		Assert.Contains("unit deck", missingDeckReason);
 
 		SetProfile(player, new PlayerProfile
 		{
-			CurrentDeck = [TestCards.CobCannon]
+			Decks = [UnitDeck()],
+			Heroes = [TestCards.CaptainHero]
+		});
+		Assert.False(instance.CanAddPlayer(player, out var missingSpellDeckReason));
+		Assert.Contains("spell deck", missingSpellDeckReason);
+
+		SetProfile(player, new PlayerProfile
+		{
+			Decks = [UnitDeck(), SpellDeck()]
 		});
 		Assert.False(instance.CanAddPlayer(player, out var missingHeroesReason));
 		Assert.Contains("heroes", missingHeroesReason);
 
 		SetProfile(player, new PlayerProfile
 		{
-			CurrentDeck = [TestCards.CobCannon],
+			Decks = [UnitDeck(), SpellDeck()],
 			Heroes = [TestCards.CaptainHero]
 		});
 		Assert.True(instance.CanAddPlayer(player, out _));
 	}
+
+	private static PlayerDeck UnitDeck() => new()
+	{
+		DeckType = SharedIds.DeckTypes.Unit,
+		Cards = [TestCards.CobCannon]
+	};
+
+	private static PlayerDeck SpellDeck() => new()
+	{
+		DeckType = SharedIds.DeckTypes.Spell,
+		Cards = [TestCards.BandageSpell]
+	};
 
 	private static PlayerSession CreatePlayer()
 		=> new()

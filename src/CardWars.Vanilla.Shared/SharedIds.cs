@@ -42,6 +42,12 @@ public static class SharedIds
 		public static readonly ResourceId Profile = CardWarsIds.Vanilla("player_data/profile");
 	}
 
+	public static class DeckTypes
+	{
+		public static readonly ResourceId Unit = CardWarsIds.Vanilla("deck_types/unit");
+		public static readonly ResourceId Spell = CardWarsIds.Vanilla("deck_types/spell");
+	}
+
 	public static class Animations
 	{
 		public static readonly ResourceId PlayerIntroduction = CardWarsIds.Vanilla("battle/animation/player_introduction_animation");
