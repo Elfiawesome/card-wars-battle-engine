@@ -15,7 +15,7 @@
 			"deck_type": "cardwars:deck_types/spell",
 			"cards": [
 				"cardwars:cards/spells/bandage",
-				"cardwars:cards/spells/bandage"
+				"cardwars:cards/spells/multi_stage_test"
 			]
 		}
 	],

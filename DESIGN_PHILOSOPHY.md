@@ -56,3 +56,4 @@ A list of patterns we use and NOT use
 - Start card behaviors in C# when needed, but keep them declarative so they can later become data-driven definitions.
 - Use `IOutput` for engine-to-player commands; prompts are outputs, not blocks.
 - Cancellation is an `IInput` handled by `Resume`, not a separate channel.
+- Use generic entity-target inputs; each behavior validates the entity types it accepts.

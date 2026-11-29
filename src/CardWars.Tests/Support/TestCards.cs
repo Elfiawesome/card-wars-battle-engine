@@ -14,6 +14,7 @@ internal static class TestCards
 	public static readonly ResourceId Auditor = CardWarsIds.Vanilla("cards/units/madnesscombat/auditor");
 	public static readonly ResourceId CaptainHero = CardWarsIds.Vanilla("cards/heroes/captain");
 	public static readonly ResourceId BandageSpell = CardWarsIds.Vanilla("cards/spells/bandage");
+	public static readonly ResourceId MultiStageSpell = CardWarsIds.Vanilla("cards/spells/multi_stage_test");
 
 	public static void RegisterStarterDeck(
 		BattleEngineRegistry registry,
@@ -26,6 +27,7 @@ internal static class TestCards
 		Register(registry, Auditor, Unit("Auditor", hp: 6, atk: 4, pt: 2, charge: 1), configure);
 		Register(registry, CaptainHero, Hero("Captain", hrt: 10), configure);
 		Register(registry, BandageSpell, Spell("Bandage", pt: 1, heal: 20), configure);
+		Register(registry, MultiStageSpell, MultiStageSpellDefinition(), configure);
 	}
 
 	public static void Register(
@@ -47,6 +49,14 @@ internal static class TestCards
 			.Set("target_filter", TestBootstrap.DataTags.ToTag(TestTargetFilters.CreateFriendlyUnitSpellTargetFilter()))
 			.Set("intrinsic_behaviours", new ListTag().Add(
 				new CompoundTag().Set("resource", "cardwars:heal_unit_spell_behaviour")));
+
+	public static CompoundTag MultiStageSpellDefinition()
+		=> new CompoundTag()
+			.Set("name", "Multi-Stage Test")
+			.Set("pt", 0)
+			.Set("card_type", "spell")
+			.Set("intrinsic_behaviours", new ListTag().Add(
+				new CompoundTag().Set("resource", "cardwars:multi_stage_unit_spell_behaviour")));
 
 	public static CompoundTag Hero(string name, int hrt)
 		=> new CompoundTag()

@@ -131,6 +131,15 @@ internal sealed class BattleTestHarness
 		});
 	}
 
+	public void CastSpell(EntityId playerId, GenericCard spell)
+	{
+		using var allowance = AllowInput(playerId);
+		Engine.HandleInput(playerId, new UseCardRequestInput
+		{
+			CardId = spell.Id
+		});
+	}
+
 	private IDisposable AllowInput(EntityId playerId)
 	{
 		var added = State.Ext.GetOrCreate<CardWarsBattleState>().Turn.AllowedPlayerInputs.Add(playerId);

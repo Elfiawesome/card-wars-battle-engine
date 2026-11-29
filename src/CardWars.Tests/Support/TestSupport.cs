@@ -61,7 +61,7 @@ internal static class TestSupport
 			new PlayerDeck
 			{
 				DeckType = SharedIds.DeckTypes.Spell,
-				Cards = [TestCards.BandageSpell]
+				Cards = [TestCards.BandageSpell, TestCards.MultiStageSpell]
 			}
 		],
 		Heroes = [TestCards.CaptainHero]

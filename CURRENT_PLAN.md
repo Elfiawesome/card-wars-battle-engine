@@ -19,13 +19,12 @@ Do not work on skins, PCK skin selection, world progression, or battle prettific
 - A deck displays the most common card back among its cards.
 - Deck back ties resolve by first card in deck order.
 - Empty decks fall back to the default card back.
-- `IBlock`, `IInput`, `IEvent`, and the new `IOutput` are all `IRequest` types.
-- Outputs are engine-to-host/player commands. They are not blocks and are not persisted or replayed.
-- A prompt is an `IOutput`; it is requested before the behavior returns `WaitForInput`.
-- `BehaviourResult` stays an enum. Behaviors emit outputs through `BehaviourContext`, not through the result.
-- Cancellation is an `IInput`, sent through the existing input channel. It is not a new channel.
-- `Behaviour.Resume(...)` receives the cancel input and decides whether to complete without consuming the card.
-- The transaction owns the pending input request and validates the response.
+- The engine stays on two core channels: player input into the engine, and authoritative blocks out of the engine.
+- Do not add request IDs, pending-input state, or extra core routing for player choices.
+- A multi-stage behavior keeps its own stage state and uses `WaitForInput`/`Resume`.
+- Inputs continue through the existing input path; behaviors decide whether an input applies to them.
+- Cancellation is an `IInput`, handled by `Resume`, and does not consume the card.
+- Do not change `Transaction` or `BattleEngine` for spell prompts.
 
 ## Current Progress
 
@@ -35,8 +34,8 @@ Do not work on skins, PCK skin selection, world progression, or battle prettific
 - [x] Debug client draw: `Q` draws from the unit deck, `E` draws from the spell deck.
 - [x] `Bandage` spell definition, C# heal behavior, target filter, and cast test.
 - [x] Actual `bandage.json` parses in the test suite.
-- [ ] `IOutput` request pipeline and cancel input.
-- [ ] Multi-step spell, prompt transport, deck UI, and card backs.
+- [x] Multi-stage spell behavior with `WaitForInput`, `Resume`, `SelectEntityTargetInput`, and `CancelInput`.
+- [ ] Client prompt UX, deck UI, and card backs.
 
 ## Spell Model
 
@@ -96,9 +95,9 @@ The deck entity and draw input already support a deck ID; this work is about pop
   - front/background textures
   - `target_filter` where the initial target is required
   - `intrinsic_behaviours` pointing to its spell behavior
-- [ ] Add at least:
+- [x] Add at least:
   - [x] one simple single-target spell
-  - [ ] one multi-input spell that exercises `WaitForInput`
+  - [x] one multi-input spell that exercises `WaitForInput`
 - [ ] Validate spell definitions at load time:
   - behavior exists
   - target filter parses
@@ -116,40 +115,24 @@ The deck entity and draw input already support a deck ID; this work is about pop
 - [ ] Ensure a cancelled or invalid cast does not consume the card.
 - [ ] Add tests for successful casts, insufficient Pt, invalid targets, cancellation, and graveyard placement.
 
-### 4. Input requests for `WaitForInput`
+### 4. Multi-stage behavior input flow
 
-- [ ] Add `IOutput : IRequest`.
-- [ ] Add `RequestPlayerInputOutput` containing:
-  - request ID
-  - player who must respond
-  - input type
-  - prompt payload/options
-- [ ] Add `BehaviourContext.EmitOutput(...)`.
-- [ ] Add `BehaviourContext.RequestInput(...)` as the prompt-specific helper.
-- [ ] Add a transaction-level output queue and pending input request.
-- [ ] Flush newly requested outputs through a `BattleEngine` callback.
-- [ ] Keep `BehaviourResult` as an enum; behaviors emit outputs through the context and then return `WaitForInput`.
-- [ ] Add `CancelInput : IInput`; cancellation uses the normal input path, not a new channel.
-- [ ] Make `Behaviour.Resume(...)` receive the cancel input and let the behavior return `Complete` without consuming the card.
-- [ ] Validate that a response matches the pending request ID, player, and input type.
-- [ ] Reject random/unsolicited inputs while waiting for a prompt.
-- [ ] Add tests for:
-  - one prompt
-  - multiple sequential prompts
-  - wrong request ID
-  - wrong player
-  - wrong input type
-  - cancellation leaving the card in hand
+- [x] Keep multi-stage input state inside the spell behavior.
+- [x] Use `WaitForInput` between stages.
+- [x] Resume with `SelectEntityTargetInput`; the behavior validates entity types.
+- [x] Handle `CancelInput` in `Resume` without consuming the card.
+- [x] Do not add pending-input state or request IDs to `Transaction` or `BattleEngine`.
+- [x] Add a multi-stage test spell: select two allies together, then one enemy.
+- [ ] Decide the client prompt UX without adding core state.
+- [ ] Add tests for wrong-stage and wrong-player inputs.
 
-### 5. Server/client bridge for input requests
+The engine only needs to continue offering inputs to the waiting behavior; the behavior decides whether the input is relevant.
 
-- [ ] Add an output handler that turns `RequestPlayerInputOutput` into `S2C_BattleInputRequest`.
-- [ ] Carry request metadata and prompt payload/options in the packet.
-- [ ] Route prompts only to the player specified by the behavior.
-- [ ] Add an optional request ID to the existing `C2S_BattleInput` response envelope.
-- [ ] Route selection and `CancelInput` responses back to the pending behavior.
-- [ ] Add a minimal client prompt resolver stub keyed by input type; full prompt GUIs belong to Part 2.
-- [ ] Verify a multi-input spell can complete and fail/cancel over the real packet path.
+### 5. Client prompt UX (deferred)
+
+- [ ] Design how the client knows a multi-stage spell is waiting without adding core engine state.
+- [ ] Keep prompt UI in Part 2.
+- [ ] Preserve existing `IInput`/`IBlock` channels.
 
 ### 6. Card backs data
 
@@ -206,11 +189,8 @@ Part 1 manual verification:
 
 ## Next Action
 
-Implement the `IOutput` request pipeline and `CancelInput` next. Add a multi-input C# spell to prove:
+The engine-side multi-stage test spell is implemented with no `Transaction`/`BattleEngine` changes. Next:
 
-1. The behavior emits a prompt output and returns `WaitForInput`.
-2. The transaction stores and validates the pending request.
-3. Selection and cancellation both resume through the existing input path.
-4. The spell is consumed only after all required inputs succeed.
-
-After that, connect the output request to the server/client packet bridge with a minimal client prompt stub.
+1. Add the remaining multi-stage rejection tests.
+2. Finish spell validation and card backs.
+3. Defer client prompt UX to Part 2 and design it without adding core routing state.
