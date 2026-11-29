@@ -19,6 +19,24 @@ Do not work on skins, PCK skin selection, world progression, or battle prettific
 - A deck displays the most common card back among its cards.
 - Deck back ties resolve by first card in deck order.
 - Empty decks fall back to the default card back.
+- `IBlock`, `IInput`, `IEvent`, and the new `IOutput` are all `IRequest` types.
+- Outputs are engine-to-host/player commands. They are not blocks and are not persisted or replayed.
+- A prompt is an `IOutput`; it is requested before the behavior returns `WaitForInput`.
+- `BehaviourResult` stays an enum. Behaviors emit outputs through `BehaviourContext`, not through the result.
+- Cancellation is an `IInput`, sent through the existing input channel. It is not a new channel.
+- `Behaviour.Resume(...)` receives the cancel input and decides whether to complete without consuming the card.
+- The transaction owns the pending input request and validates the response.
+
+## Current Progress
+
+- [x] Unit and spell deck entities with stable deck type IDs.
+- [x] Starter profile has both decks; spell deck contains `Bandage`.
+- [x] Draw validation checks active player, ownership, and non-empty deck.
+- [x] Debug client draw: `Q` draws from the unit deck, `E` draws from the spell deck.
+- [x] `Bandage` spell definition, C# heal behavior, target filter, and cast test.
+- [x] Actual `bandage.json` parses in the test suite.
+- [ ] `IOutput` request pipeline and cancel input.
+- [ ] Multi-step spell, prompt transport, deck UI, and card backs.
 
 ## Spell Model
 
@@ -59,28 +77,28 @@ Converting a C# spell behavior to a data-driven definition is manual, not automa
 
 ### 1. Two populated decks
 
-- [ ] Add one unit deck and one spell deck to the player setup/profile.
-- [ ] Give each `Deck` entity a stable deck type/ID.
-- [ ] Populate the unit deck with unit cards.
-- [ ] Populate the spell deck with spell cards.
-- [ ] Pass the correct deck ID when drawing; do not fall back to the first owned deck.
-- [ ] Reject drawing from a deck the player does not own.
-- [ ] Add tests for drawing from each deck and invalid deck selection.
+- [x] Add one unit deck and one spell deck to the player setup/profile.
+- [x] Give each `Deck` entity a stable deck type/ID.
+- [x] Populate the unit deck with unit cards.
+- [x] Populate the spell deck with spell cards.
+- [x] Pass the correct deck ID when drawing; do not fall back to the first owned deck.
+- [x] Reject drawing from a deck the player does not own.
+- [x] Add tests for drawing from each deck and invalid deck selection.
 
 The deck entity and draw input already support a deck ID; this work is about populating and selecting them correctly.
 
 ### 2. Spell content
 
-- [ ] Add spell card JSON under `content/battle/cards/spells/`.
-- [ ] Give each spell:
+- [x] Add spell card JSON under `content/battle/cards/spells/`.
+- [x] Give each spell:
   - `card_type: spell`
   - `pt`
   - front/background textures
   - `target_filter` where the initial target is required
   - `intrinsic_behaviours` pointing to its spell behavior
 - [ ] Add at least:
-  - one simple single-target spell
-  - one multi-input spell that exercises `WaitForInput`
+  - [x] one simple single-target spell
+  - [ ] one multi-input spell that exercises `WaitForInput`
 - [ ] Validate spell definitions at load time:
   - behavior exists
   - target filter parses
@@ -89,26 +107,32 @@ The deck entity and draw input already support a deck ID; this work is about pop
 
 ### 3. Spell execution
 
-- [ ] Add C# spell behaviors listening to `UseCardRequestEvent`.
-- [ ] Register each spell behavior manually in `VanillaMod`.
-- [ ] Point each spell card's `intrinsic_behaviours` at its registered behavior resource.
-- [ ] Validate Pt and target before staging effects.
-- [ ] Stage effects, Pt payment, hand removal, and graveyard movement in the correct order.
-- [ ] Let the behavior decide whether the card is consumed.
+- [x] Add C# spell behaviors listening to `UseCardRequestEvent`.
+- [x] Register each spell behavior manually in `VanillaMod`.
+- [x] Point each spell card's `intrinsic_behaviours` at its registered behavior resource.
+- [x] Validate Pt and target before staging effects.
+- [x] Stage effects, Pt payment, hand removal, and graveyard movement in the correct order.
+- [x] Let the behavior decide whether the card is consumed.
 - [ ] Ensure a cancelled or invalid cast does not consume the card.
 - [ ] Add tests for successful casts, insufficient Pt, invalid targets, cancellation, and graveyard placement.
 
 ### 4. Input requests for `WaitForInput`
 
-- [ ] Extend the behavior/transaction flow so `WaitForInput` carries:
+- [ ] Add `IOutput : IRequest`.
+- [ ] Add `RequestPlayerInputOutput` containing:
   - request ID
   - player who must respond
   - input type
   - prompt payload/options
-- [ ] Add a transaction-level pending input request.
+- [ ] Add `BehaviourContext.EmitOutput(...)`.
+- [ ] Add `BehaviourContext.RequestInput(...)` as the prompt-specific helper.
+- [ ] Add a transaction-level output queue and pending input request.
+- [ ] Flush newly requested outputs through a `BattleEngine` callback.
+- [ ] Keep `BehaviourResult` as an enum; behaviors emit outputs through the context and then return `WaitForInput`.
+- [ ] Add `CancelInput : IInput`; cancellation uses the normal input path, not a new channel.
+- [ ] Make `Behaviour.Resume(...)` receive the cancel input and let the behavior return `Complete` without consuming the card.
 - [ ] Validate that a response matches the pending request ID, player, and input type.
-- [ ] Add an explicit cancel response.
-- [ ] Ensure the behavior resumes only with the requested input.
+- [ ] Reject random/unsolicited inputs while waiting for a prompt.
 - [ ] Add tests for:
   - one prompt
   - multiple sequential prompts
@@ -119,11 +143,12 @@ The deck entity and draw input already support a deck ID; this work is about pop
 
 ### 5. Server/client bridge for input requests
 
-- [ ] Add an `S2C_BattleInputRequest` packet carrying the request metadata and options.
-- [ ] Add a request ID/cancel field to the client response path.
+- [ ] Add an output handler that turns `RequestPlayerInputOutput` into `S2C_BattleInputRequest`.
+- [ ] Carry request metadata and prompt payload/options in the packet.
 - [ ] Route prompts only to the player specified by the behavior.
-- [ ] Route responses back to the pending behavior.
-- [ ] Add a minimal client prompt resolver stub; full prompt GUIs belong to Part 2.
+- [ ] Add an optional request ID to the existing `C2S_BattleInput` response envelope.
+- [ ] Route selection and `CancelInput` responses back to the pending behavior.
+- [ ] Add a minimal client prompt resolver stub keyed by input type; full prompt GUIs belong to Part 2.
 - [ ] Verify a multi-input spell can complete and fail/cancel over the real packet path.
 
 ### 6. Card backs data
@@ -132,7 +157,7 @@ The deck entity and draw input already support a deck ID; this work is about pop
 - [ ] Add a default card back resource ID for cards without a back.
 - [ ] Add the default card back asset under the client `assets` folder.
 - [ ] Expose the back texture through card data and deck data.
-- [ ] Decide and document whether a card back is per card, per deck type, or both.
+- [ ] Resolve a deck back from the most common card back; ties use first card order.
 - [ ] Add validation for missing backs.
 
 Card back rendering is Part 2.
@@ -181,4 +206,11 @@ Part 1 manual verification:
 
 ## Next Action
 
-Start with Part 1, sections 1-3: populate the two decks, add the first spell definitions, and implement the spell behavior path through `UseCardRequestEvent`. Then add the `WaitForInput` request metadata and tests before connecting the packet bridge.
+Implement the `IOutput` request pipeline and `CancelInput` next. Add a multi-input C# spell to prove:
+
+1. The behavior emits a prompt output and returns `WaitForInput`.
+2. The transaction stores and validates the pending request.
+3. Selection and cancellation both resume through the existing input path.
+4. The spell is consumed only after all required inputs succeed.
+
+After that, connect the output request to the server/client packet bridge with a minimal client prompt stub.
