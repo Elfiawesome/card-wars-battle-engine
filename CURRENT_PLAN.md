@@ -1,184 +1,222 @@
 # Current Plan
 
-Goal: make the battle engine functionally correct first. UI and polish are later.
+## Active Work - Client System Overhaul
 
-## Scope
+Goal: clean up client instance ownership, UI layering, packet routing, and overlay/prompt handling without changing battle rules or adding another abstraction layer.
 
-- **Part 1 (active):** battle engine correctness, deck population, spells, card data, input requests.
-- **Part 2 (stub):** battle UI.
-- **Part 3 (stub):** battle presentation and polish.
+This plan replaces the earlier idea of `ClientInstanceHost` and `ClientInstanceScope`. Neither is needed.
 
-Do not work on skins, PCK skin selection, world progression, or battle prettification yet.
-
-## Decisions
-
-- First-pass spell behaviors are written in C# and registered manually in `VanillaMod`.
-- C# behaviors are not auto-converted later. Each one must be translated into a data-driven `BehaviourDefinition`.
-- Keep C# spell behaviors small and built from existing blocks/events/inputs so conversion stays mechanical.
-- Card backs are per card via `textures.back`.
-- A deck displays the most common card back among its cards.
-- Deck back ties resolve by first card in deck order.
-- Empty decks fall back to the default card back.
-- The engine stays on two core channels: player input into the engine, and authoritative blocks out of the engine.
-- Do not add request IDs or extra core routing for player choices.
-- A `PromptBlock` is a client-facing data block. It carries the prompt type and payload; the target player is set by `StageBlock(..., playerId)`.
-- `PromptBlock` does not mutate battle state and has no block handler yet.
-- Client prompt handling is deferred. Do not add prompt state or client prompt registries yet.
-- A multi-stage behavior keeps its own stage state and uses `WaitForInput`/`Resume`.
-- Inputs continue through the existing input path; behaviors decide whether an input applies to them.
-- Cancellation is an `IInput`, handled by `Resume`, and does not consume the card.
-- Do not change `Transaction` or `BattleEngine` for spell prompts.
-
-## Current Progress
-
-- [x] Unit and spell deck entities with stable deck type IDs.
-- [x] Starter profile has both decks; spell deck contains `Bandage`.
-- [x] Draw validation checks active player, ownership, and non-empty deck.
-- [x] Debug client draw: `Q` draws from the unit deck, `E` draws from the spell deck.
-- [x] `Bandage` spell definition, C# heal behavior, target filter, and cast test.
-- [x] Actual `bandage.json` parses in the test suite.
-- [x] Multi-stage spell behavior with `WaitForInput`, `Resume`, `SelectEntityTargetInput`, and `CancelInput`.
-- [x] Data-only `PromptBlock` staged by the multi-stage behavior.
-- [ ] Client prompt handling, deck UI, and card backs.
-
-## Spell Model
-
-Spells use `GenericCard`, just like heroes and units.
-
-- A spell's behavior is declared through `intrinsic_behaviours`.
-- A spell's valid initial targets are declared through `target_filter`.
-- Spell behavior listens to `UseCardRequestEvent` and applies its effects.
-- The behavior decides when the card is consumed. It should only stage Pt payment, hand removal, and graveyard movement after its resolution succeeds.
-- Cancelling a prompt must leave the spell in hand.
-- Multi-step spells use the existing `WaitForInput` mechanism to request additional player choices.
-- The same input-request mechanism must work for unit abilities later, not just spells.
-
-Example:
+### Target Structure
 
 ```text
-Heal Ally
-- target_filter: own unit only
-- intrinsic_behaviour: heal_target
-- behavior listens to UseCardRequestEvent
-- behavior stages: pay Pt, remove from hand, apply heal, send to graveyard
+GameSession
+  ClientRuntime
+    ClientRegistry
+    ClientUiHost
+    Active ClientInstance (World / Battle)
 ```
 
-Complex example:
+`ClientRuntime` owns the session-level services and the active instance.
 
 ```text
-Pick 2 ally units to take 5 ATK damage, then pick 1 enemy unit to deal 20 ATK
-- behavior waits for first target input
-- behavior waits for second target input
-- behavior waits for enemy target input
-- only after all inputs succeed: pay Pt, consume card, apply effects
-- any cancel: return Complete without consuming the card
+ClientInstanceContext
+  PlayerId
+  ClientRegistry Registry
+  ClientUiHost Ui
+  SendPacket
+  Logger
 ```
 
-Converting a C# spell behavior to a data-driven definition is manual, not automatic. It is straightforward when the behavior only stages existing blocks, reads card data, and waits for registered inputs. It is not straightforward for custom runtime logic. Keep first-pass C# spells declarative so later conversion is mostly JSON authoring.
+The context is passed into the instance. It is not a scope object and it is not owned by the instance.
 
-## Part 1 - Battle Engine
+### Ownership Rules
 
-### 1. Two populated decks
+- `ClientRuntime` owns:
+  - network packet processing
+  - active instance switching
+  - client content/registry
+  - session-global UI such as pause, settings, and connection screens
+- `ClientInstance` owns:
+  - its scene root and instance-specific state
+  - its persistent HUD and local views
+  - instance-specific overlays, scoped to that instance
+- `ClientUiHost` owns:
+  - overlay layers and modal stack
+  - input focus and modal/pass-through behavior
+  - opening/closing overlay scenes
+  - closing overlays when their owner instance exits
 
-- [x] Add one unit deck and one spell deck to the player setup/profile.
-- [x] Give each `Deck` entity a stable deck type/ID.
-- [x] Populate the unit deck with unit cards.
-- [x] Populate the spell deck with spell cards.
-- [x] Pass the correct deck ID when drawing; do not fall back to the first owned deck.
-- [x] Reject drawing from a deck the player does not own.
-- [x] Add tests for drawing from each deck and invalid deck selection.
+Persistent HUD can remain in the instance scene. Temporary screens, modals, prompts, deck editors, and notifications go through `ClientUiHost`.
 
-The deck entity and draw input already support a deck ID; this work is about populating and selecting them correctly.
+### ClientInstanceContext
 
-### 2. Spell content
+- Remove `ClientInstanceRegistry`.
+- The context directly provides the real app registry and UI host.
+- No instance registry wrapper.
+- No nullable `Registry.Client?` chain in instance code.
+- `ClientInstance` gets:
+  - `Initialize(context)` before entering the tree
+  - `OnEnter()` after being added
+  - `OnExit()` before removal
+- `ClientRuntime` removes and queues the old instance for deletion after `OnExit`.
 
-- [x] Add spell card JSON under `content/battle/cards/spells/`.
-- [x] Give each spell:
-  - `card_type: spell`
-  - `pt`
-  - front/background textures
-  - `target_filter` where the initial target is required
-  - `intrinsic_behaviours` pointing to its spell behavior
-- [x] Add at least:
-  - [x] one simple single-target spell
-  - [x] one multi-input spell that exercises `WaitForInput`
-- [ ] Validate spell definitions at load time:
-  - behavior exists
-  - target filter parses
-  - required textures exist
-- [ ] Add unit/spell deck validation so the wrong card type cannot be placed in the wrong deck.
+### ClientUiHost
 
-### 3. Spell execution
+`ClientUiHost` is the session-level UI plumbing. It is not a battle-only overlay manager.
 
-- [x] Add C# spell behaviors listening to `UseCardRequestEvent`.
-- [x] Register each spell behavior manually in `VanillaMod`.
-- [x] Point each spell card's `intrinsic_behaviours` at its registered behavior resource.
-- [x] Validate Pt and target before staging effects.
-- [x] Stage effects, Pt payment, hand removal, and graveyard movement in the correct order.
-- [x] Let the behavior decide whether the card is consumed.
-- [ ] Ensure a cancelled or invalid cast does not consume the card.
-- [ ] Add tests for successful casts, insufficient Pt, invalid targets, cancellation, and graveyard placement.
+```text
+ClientUiHost
+  HUD layer
+  Modal layer
+  Toast layer
+```
 
-### 4. Multi-stage behavior input flow
+```csharp
+public sealed record OverlayRequest(
+    ResourceId OverlayId,
+    DataTag Payload,
+    OverlayOptions Options
+);
 
-- [x] Keep multi-stage input state inside the spell behavior.
-- [x] Use `WaitForInput` between stages.
-- [x] Resume with `SelectEntityTargetInput`; the behavior validates entity types.
-- [x] Handle `CancelInput` in `Resume` without consuming the card.
-- [x] Do not add pending-input state or request IDs to `Transaction` or `BattleEngine`.
-- [x] Add a multi-stage test spell: select two allies together, then one enemy.
-- [ ] Decide the client prompt UX without adding core state.
-- [ ] Add tests for wrong-stage and wrong-player inputs.
+public sealed record OverlayOptions(
+    bool Modal = true,
+    bool PassThroughInput = false,
+    bool CloseOnInstanceChange = true
+);
+```
 
-The engine only needs to continue offering inputs to the waiting behavior; the behavior decides whether the input is relevant.
+```csharp
+public interface IOverlayHandle
+{
+    void Close();
+    event Action? Closed;
+}
+```
 
-### 5. PromptBlock data
+```text
+OverlayManager
+  Open(request, owner) -> IOverlayHandle
+  Close(handle)
+  CloseOwnedBy(owner)
+  CloseAll()
+```
 
-- [x] Add a data-only `PromptBlock` with prompt type and payload; delivery targets the player.
-- [x] Have the multi-stage behavior stage `PromptBlock`.
-- [x] Do not store prompt state in the battle state.
-- [x] Do not add a block handler for `PromptBlock` yet.
-- [ ] Add client prompt handling later.
-- [ ] Add UI prompt handlers later.
+- Overlay controllers are scene scripts derived from a shared overlay base, not reflection-based `node.Set(...)` assignments.
+- Overlay IDs map to scene IDs and default options through a client overlay registry.
+- The top modal owns input. Pass-through overlays sit on the HUD layer and do not block 3D input.
+- Closing an instance closes all overlays owned by that instance.
 
-The block is delivered through the normal block-batch path. Client behavior is intentionally deferred.
+### UI Ownership Examples
 
-### 6. Card backs data
+- Pause/settings: opened by `ClientRuntime`; owner = global session.
+- Connection/error dialogs: global session UI.
+- Character/world HUD: owned by `WorldInstance`; usually stays in the world scene.
+- Deck editor: opened by `WorldInstance`; owner = world instance.
+- Quest/event screens: runtime-owned if globally available, otherwise world-owned.
+- Battle HUD and targeting: owned by `BattleInstance`.
+- Multi-stage spell prompt: opened by `BattleInstance`; owner = battle instance.
 
-- [ ] Add `textures.back` to card definitions.
-- [ ] Add a default card back resource ID for cards without a back.
-- [ ] Add the default card back asset under the client `assets` folder.
-- [ ] Expose the back texture through card data and deck data.
-- [ ] Resolve a deck back from the most common card back; ties use first card order.
-- [ ] Add validation for missing backs.
+### Prompt Handling
 
-Card back rendering is Part 2.
+Keep `PromptBlock` as data only.
 
-### 7. Correctness checks
+```text
+PromptBlock
+-> client prompt controller
+-> ClientUiHost overlay
+-> SelectEntityTargetInput / CancelInput
+```
 
-- [ ] Draw, play, cast, and end turn require the active player.
-- [ ] Keep every state mutation inside blocks/transactions.
-- [ ] Ensure behaviors cannot mutate the state directly.
-- [ ] Add tests for all rejected actions.
-- [ ] Verify a full battle can be played without debug-only shortcuts.
+- `BattleInstance` must not directly manage overlay internals.
+- The prompt controller maps `PromptType` to the right overlay and presenter.
+- The overlay controller reads the payload and sends the relevant input.
+- Cancelling closes the overlay and leaves the card in hand.
+- No prompt state or request IDs are added to `Transaction` or `BattleEngine`.
 
-## Part 2 - Battle UI (stub)
+## Phases
 
-- [ ] Deck selection popup.
-- [ ] Card back rendering for decks, hidden cards, and opponent hands.
-- [ ] Spell target prompts.
-- [ ] General input prompt registry and prompt GUIs.
-- [ ] Multi-select prompts for complex spells.
-- [ ] Deck/graveyard/hand views and action buttons.
+### Phase 0 - Baseline and Guardrails
 
-## Part 3 - Battle Polish (stub)
+- [ ] Keep current build/tests green before structural changes.
+- [ ] Do not add gameplay features during the client overhaul.
+- [ ] Document the final structure in `Project Design.md` when implemented.
+- [ ] Keep `PromptBlock`, battle rules, and packet formats unchanged unless required.
 
-- [ ] Animations and effects.
-- [ ] Turn/camera transitions.
-- [ ] Presentation and feel.
-- [ ] Gray world-to-battle transition.
+### Phase 1 - Client UI Host
+
+- [x] Add `ClientUiHost` under the client runtime.
+- [x] Add HUD, modal, and toast layering.
+- [x] Add overlay request/handle/options contracts.
+- [x] Add overlay controller interface and use the existing UI scene registry.
+- [x] Implement owner-based cleanup and modal/pass-through input rules.
+- [ ] Move the current `OverlayManager` behavior into `ClientUiHost`.
+- [x] Keep existing battle UI working during the transition.
+
+### Phase 2 - Instance Context and Lifecycle
+
+- [x] Extend `ClientInstanceContext` with `ClientUiHost`.
+- [ ] Remove `ClientInstanceRegistry`.
+- [ ] Remove nullable registry chains from instance/view code.
+- [ ] Add `OnEnter`/`OnExit` lifecycle to `ClientInstance`.
+- [ ] Update `ClientRuntime.SwitchInstance` to:
+  - close overlays owned by the old instance
+  - call `OnExit`
+  - remove and queue-free the old instance
+  - initialize, add, and call `OnEnter` on the new instance
+- [ ] Update `WorldInstance` and `BattleInstance` to the new context.
+- [ ] Verify packet routing still goes instance first, then global handlers.
+
+### Phase 3 - Battle UI and Prompts
+
+- [ ] Move `PromptBlock` handling out of `BattleInstance`.
+- [ ] Add a battle prompt controller.
+- [ ] Register entity-target and card-selection prompt overlays.
+- [ ] Route prompt responses through `ClientInstanceContext.SendPacket`.
+- [ ] Remove the battle-local overlay manager.
+- [ ] Verify:
+  - multi-stage spell prompts
+  - pass-through 3D target selection
+  - modal card selection
+  - cancellation
+  - overlay cleanup on battle exit
+- [ ] Keep the battle HUD in the battle scene.
+
+### Phase 4 - World and Global UI
+
+- [ ] Add global pause/settings screens through `ClientUiHost`.
+- [ ] Move world-owned deck editor UI to world-owned overlays.
+- [ ] Decide whether quests/events are global or world-owned.
+- [ ] Verify modal input blocks world movement correctly.
+- [ ] Verify overlays close when switching between world and battle.
+
+### Phase 5 - Cleanup
+
+- [ ] Delete the old instance registry/overlay manager code.
+- [ ] Remove direct `UserInterface.Instantiate` calls from instance implementation code where the UI host should own them.
+- [ ] Update `Project Design.md`, `AGENTS.md`, and `DESIGN_PHILOSOPHY.md`.
+- [ ] Run full verification.
+
+## Parked Battle Work
+
+Already implemented:
+
+- Unit and spell decks with stable deck types.
+- Starter profile with both decks.
+- `Bandage` heal spell.
+- Multi-stage test spell using `WaitForInput`, `Resume`, `SelectEntityTargetInput`, and `CancelInput`.
+- Data-only `PromptBlock`.
+- Minimal prompt UI scenes under `scenes/cardwars/ui/prompts/`.
+
+Remaining battle work after the overhaul:
+
+- Spell rejection tests.
+- Spell definition validation.
+- Per-card back textures and deck back selection.
+- Final client prompt UX.
 
 ## Verification
+
+Every phase:
 
 ```text
 dotnet build CardWars.sln
@@ -186,20 +224,23 @@ dotnet test src/CardWars.Tests/CardWars.Tests.csproj
 godot --headless --path src/CardWars.Client --quit-after 120
 ```
 
-Part 1 manual verification:
+Manual checks:
 
-- Draw from the unit deck and confirm only unit cards are drawn.
-- Draw from the spell deck and confirm only spell cards are drawn.
-- Cast a simple single-target spell and confirm Pt, effect, and graveyard behavior.
-- Cast a multi-input spell and confirm prompts happen in order.
-- Cancel a prompt and confirm the spell stays in hand.
-- Draw from the wrong deck/player and confirm rejection.
-- Finish a battle through the win condition.
+- Switch world -> battle -> world without leaked instance nodes or overlays.
+- Open and close a battle prompt.
+- Cancel a prompt and confirm the spell remains in hand.
+- Open pause/settings while in world and battle.
+- Open a world-owned deck editor and close the world instance.
+- Confirm modal UI blocks world movement and pass-through prompts do not block 3D targeting.
 
-## Next Action
+## Risks
 
-`PromptBlock` is now data-only and emitted by the multi-stage behavior. Next:
+- Input conflicts between 3D targeting and modal UI.
+- Godot lifecycle order when removing instances during active overlays.
+- Overlay ownership leaks if instances are switched without cleanup.
+- Accidentally moving gameplay rules into UI code.
+- Making the UI host too generic before a second real use case exists.
 
-1. Add the remaining multi-stage rejection tests.
-2. Finish spell validation and card back data.
-3. Defer client prompt handling until Part 2.
+## Current Decision
+
+Do not add `ClientInstanceHost` or `ClientInstanceScope`. Use `ClientRuntime` for active-instance management and `ClientInstanceContext` for injected services.

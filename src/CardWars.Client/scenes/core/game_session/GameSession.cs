@@ -1,5 +1,6 @@
 using CardWars.Client.scripts.core.application;
 using CardWars.Client.scenes.core.global;
+using CardWars.Client.scenes.core.ui;
 using CardWars.Core.Storage;
 using CardWars.Vanilla.Shared;
 using Godot;
@@ -35,6 +36,7 @@ public partial class GameSession : Node
 		AddChild(_logSink);
 		
 		var app = new GameApplication(provider, gamedataPath, CardWarsIds.DefaultNamespace, _logSink);
+		var uiHost = GetNode<ClientUiHost>("ClientUiHost");
 
 		var mode = ConnectingUsername == "Elfiawesome"
 			? SessionMode.Integrated
@@ -43,6 +45,7 @@ public partial class GameSession : Node
 		// Set up session!!!
 		Session = app.CreateSession(
 			this,
+			uiHost,
 			ConnectingUsername,
 			mode,
 			"session_1",
