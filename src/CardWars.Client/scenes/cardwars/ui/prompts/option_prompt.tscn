@@ -1,0 +1,181 @@
+[gd_scene format=3 uid="uid://etn6nhsgs8ir"]
+
+[ext_resource type="FontVariation" uid="uid://dfurxb3bwptnm" path="res://assets/cardwars/font/rajdhani/rajdhani.tres" id="1_rajdhani"]
+[ext_resource type="FontVariation" uid="uid://c3rx16v67f23f" path="res://assets/cardwars/font/hedvig_letters_sans/hedvig_letters_sans.tres" id="2_hedvig"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_modal"]
+bg_color = Color(0.007843138, 0.011764706, 0.023529412, 0.86)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.9, 0.95, 1, 0.12)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_option"]
+content_margin_left = 4.0
+content_margin_top = 12.0
+content_margin_right = 4.0
+content_margin_bottom = 12.0
+bg_color = Color(0, 0, 0, 0)
+border_width_bottom = 1
+border_color = Color(0.9, 0.95, 1, 0.12)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_option_hover"]
+content_margin_left = 4.0
+content_margin_top = 12.0
+content_margin_right = 4.0
+content_margin_bottom = 12.0
+bg_color = Color(0.65, 0.85, 1, 0.08)
+border_width_bottom = 2
+border_color = Color(0.65, 0.85, 1, 0.8)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_button"]
+content_margin_left = 18.0
+content_margin_top = 8.0
+content_margin_right = 18.0
+content_margin_bottom = 8.0
+bg_color = Color(0, 0, 0, 0)
+border_width_bottom = 1
+border_color = Color(0.9, 0.95, 1, 0.28)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_button_hover"]
+content_margin_left = 18.0
+content_margin_top = 8.0
+content_margin_right = 18.0
+content_margin_bottom = 8.0
+bg_color = Color(0.65, 0.85, 1, 0.08)
+border_width_bottom = 2
+border_color = Color(0.65, 0.85, 1, 0.95)
+
+[node name="OptionPrompt" type="Control" unique_id=1897678089]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Dim" type="ColorRect" parent="." unique_id=868915096]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0, 0, 0, 0.62)
+
+[node name="Center" type="CenterContainer" parent="." unique_id=2143172826]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Modal" type="PanelContainer" parent="Center" unique_id=853435053]
+custom_minimum_size = Vector2(540, 440)
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_modal")
+
+[node name="VBox" type="VBoxContainer" parent="Center/Modal" unique_id=250868678]
+layout_mode = 2
+theme_override_constants/separation = 0
+
+[node name="Accent" type="ColorRect" parent="Center/Modal/VBox" unique_id=441191860]
+custom_minimum_size = Vector2(0, 2)
+layout_mode = 2
+color = Color(0.65, 0.85, 1, 1)
+
+[node name="Margin" type="MarginContainer" parent="Center/Modal/VBox" unique_id=289513883]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/margin_left = 30
+theme_override_constants/margin_top = 26
+theme_override_constants/margin_right = 30
+theme_override_constants/margin_bottom = 26
+
+[node name="Content" type="VBoxContainer" parent="Center/Modal/VBox/Margin" unique_id=47323463]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 14
+
+[node name="Title" type="Label" parent="Center/Modal/VBox/Margin/Content" unique_id=250930111]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.92, 0.95, 1, 1)
+theme_override_fonts/font = ExtResource("1_rajdhani")
+theme_override_font_sizes/font_size = 30
+text = "CHOOSE AN OPTION"
+uppercase = true
+
+[node name="Divider" type="ColorRect" parent="Center/Modal/VBox/Margin/Content" unique_id=1291169133]
+custom_minimum_size = Vector2(0, 1)
+layout_mode = 2
+color = Color(0.9, 0.95, 1, 0.12)
+
+[node name="Description" type="Label" parent="Center/Modal/VBox/Margin/Content" unique_id=828185227]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.6, 0.65, 0.74, 1)
+theme_override_fonts/font = ExtResource("2_hedvig")
+theme_override_font_sizes/font_size = 17
+text = "Select one option to continue."
+autowrap_mode = 2
+
+[node name="Options" type="VBoxContainer" parent="Center/Modal/VBox/Margin/Content" unique_id=2048553779]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 2
+
+[node name="Option1" type="Button" parent="Center/Modal/VBox/Margin/Content/Options" unique_id=112496100]
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.92, 0.95, 1, 1)
+theme_override_fonts/font = ExtResource("1_rajdhani")
+theme_override_font_sizes/font_size = 19
+theme_override_styles/normal = SubResource("StyleBoxFlat_option")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_option_hover")
+theme_override_styles/hover = SubResource("StyleBoxFlat_option_hover")
+text = "Option 1"
+alignment = 0
+
+[node name="Option2" type="Button" parent="Center/Modal/VBox/Margin/Content/Options" unique_id=1424638505]
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.92, 0.95, 1, 1)
+theme_override_fonts/font = ExtResource("1_rajdhani")
+theme_override_font_sizes/font_size = 19
+theme_override_styles/normal = SubResource("StyleBoxFlat_option")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_option_hover")
+theme_override_styles/hover = SubResource("StyleBoxFlat_option_hover")
+text = "Option 2"
+alignment = 0
+
+[node name="Option3" type="Button" parent="Center/Modal/VBox/Margin/Content/Options" unique_id=9914108]
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.92, 0.95, 1, 1)
+theme_override_fonts/font = ExtResource("1_rajdhani")
+theme_override_font_sizes/font_size = 19
+theme_override_styles/normal = SubResource("StyleBoxFlat_option")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_option_hover")
+theme_override_styles/hover = SubResource("StyleBoxFlat_option_hover")
+text = "Option 3"
+alignment = 0
+
+[node name="Footer" type="HBoxContainer" parent="Center/Modal/VBox/Margin/Content" unique_id=1031185940]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="Spacer" type="Control" parent="Center/Modal/VBox/Margin/Content/Footer" unique_id=1388058115]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="CancelButton" type="Button" parent="Center/Modal/VBox/Margin/Content/Footer" unique_id=987865060]
+custom_minimum_size = Vector2(130, 42)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.62, 0.67, 0.76, 1)
+theme_override_fonts/font = ExtResource("1_rajdhani")
+theme_override_font_sizes/font_size = 19
+theme_override_styles/normal = SubResource("StyleBoxFlat_button")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_button_hover")
+theme_override_styles/hover = SubResource("StyleBoxFlat_button_hover")
+text = "CANCEL"

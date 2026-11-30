@@ -1,0 +1,133 @@
+[gd_scene format=3 uid="uid://wkx1exi5gjwt"]
+
+[ext_resource type="FontVariation" uid="uid://dfurxb3bwptnm" path="res://assets/cardwars/font/rajdhani/rajdhani.tres" id="1_rajdhani"]
+[ext_resource type="FontVariation" uid="uid://c3rx16v67f23f" path="res://assets/cardwars/font/hedvig_letters_sans/hedvig_letters_sans.tres" id="2_hedvig"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_bar"]
+bg_color = Color(0.007843138, 0.011764706, 0.023529412, 0.72)
+border_width_bottom = 1
+border_color = Color(0.9, 0.95, 1, 0.12)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_button"]
+content_margin_left = 18.0
+content_margin_top = 8.0
+content_margin_right = 18.0
+content_margin_bottom = 8.0
+bg_color = Color(0, 0, 0, 0)
+border_width_bottom = 1
+border_color = Color(0.9, 0.95, 1, 0.28)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_button_hover"]
+content_margin_left = 18.0
+content_margin_top = 8.0
+content_margin_right = 18.0
+content_margin_bottom = 8.0
+bg_color = Color(0.65, 0.85, 1, 0.08)
+border_width_bottom = 2
+border_color = Color(0.65, 0.85, 1, 0.95)
+
+[node name="EntityTargetPrompt" type="Control" unique_id=1752658692]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="TopBar" type="PanelContainer" parent="." unique_id=1212054119]
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -460.0
+offset_top = 28.0
+offset_right = 460.0
+offset_bottom = 128.0
+grow_horizontal = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_bar")
+
+[node name="HBox" type="HBoxContainer" parent="TopBar" unique_id=2111334325]
+layout_mode = 2
+theme_override_constants/separation = 18
+
+[node name="Accent" type="ColorRect" parent="TopBar/HBox" unique_id=2112185497]
+custom_minimum_size = Vector2(3, 0)
+layout_mode = 2
+size_flags_vertical = 3
+color = Color(0.65, 0.85, 1, 1)
+
+[node name="Margin" type="MarginContainer" parent="TopBar/HBox" unique_id=1743494910]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/margin_left = 18
+theme_override_constants/margin_top = 14
+theme_override_constants/margin_right = 22
+theme_override_constants/margin_bottom = 14
+
+[node name="Content" type="VBoxContainer" parent="TopBar/HBox/Margin" unique_id=1915810954]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="TitleRow" type="HBoxContainer" parent="TopBar/HBox/Margin/Content" unique_id=1848995748]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Title" type="Label" parent="TopBar/HBox/Margin/Content/TitleRow" unique_id=1931811654]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.92, 0.95, 1, 1)
+theme_override_fonts/font = ExtResource("1_rajdhani")
+theme_override_font_sizes/font_size = 27
+text = "SELECT ALLIED UNITS"
+uppercase = true
+
+[node name="Count" type="Label" parent="TopBar/HBox/Margin/Content/TitleRow" unique_id=2058582710]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.65, 0.85, 1, 1)
+theme_override_fonts/font = ExtResource("1_rajdhani")
+theme_override_font_sizes/font_size = 25
+text = "0 / 2"
+
+[node name="Description" type="Label" parent="TopBar/HBox/Margin/Content" unique_id=1073026399]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.6, 0.65, 0.74, 1)
+theme_override_fonts/font = ExtResource("2_hedvig")
+theme_override_font_sizes/font_size = 17
+text = "Choose allied units on the battlefield."
+autowrap_mode = 2
+
+[node name="BottomBar" type="HBoxContainer" parent="." unique_id=1880038718]
+layout_mode = 1
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -240.0
+offset_top = -84.0
+offset_right = 240.0
+offset_bottom = -36.0
+grow_horizontal = 2
+grow_vertical = 0
+theme_override_constants/separation = 24
+alignment = 1
+
+[node name="Hint" type="Label" parent="BottomBar" unique_id=1691633144]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.5, 0.55, 0.64, 1)
+theme_override_fonts/font = ExtResource("2_hedvig")
+theme_override_font_sizes/font_size = 16
+text = "Left-click a highlighted target"
+vertical_alignment = 1
+
+[node name="CancelButton" type="Button" parent="BottomBar" unique_id=1963918733]
+custom_minimum_size = Vector2(130, 42)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.92, 0.95, 1, 1)
+theme_override_fonts/font = ExtResource("1_rajdhani")
+theme_override_font_sizes/font_size = 19
+theme_override_styles/normal = SubResource("StyleBoxFlat_button")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_button_hover")
+theme_override_styles/hover = SubResource("StyleBoxFlat_button_hover")
+text = "CANCEL"
