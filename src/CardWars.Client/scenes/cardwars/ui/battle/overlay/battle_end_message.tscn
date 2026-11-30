@@ -1,0 +1,41 @@
+[gd_scene format=3 uid="uid://cr2ykkau1uhru"]
+
+[ext_resource type="Script" uid="uid://blqkw0hrb10yo" path="res://scenes/cardwars/ui/battle/overlay/battle_end_message.gd" id="1_b12r5"]
+
+[node name="BattleEndMessage" type="Control" unique_id=123292448]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 1
+script = ExtResource("1_b12r5")
+
+[node name="MarginContainer" type="MarginContainer" parent="." unique_id=1478361982]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 15
+theme_override_constants/margin_top = 15
+theme_override_constants/margin_right = 15
+theme_override_constants/margin_bottom = 15
+
+[node name="Panel" type="Panel" parent="MarginContainer" unique_id=1546000055]
+layout_mode = 2
+mouse_filter = 1
+
+[node name="ResultLabel" type="Label" parent="MarginContainer/Panel" unique_id=1117343036]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_font_sizes/font_size = 96
+text = "Game Over"
+horizontal_alignment = 1
+vertical_alignment = 1

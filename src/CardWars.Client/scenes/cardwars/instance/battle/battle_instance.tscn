@@ -15,10 +15,29 @@ albedo_texture = ExtResource("4_3esg4")
 material = SubResource("StandardMaterial3D_4jex4")
 size = Vector2(32, 32)
 
-[node name="BattleScene" type="Node" unique_id=587125568 node_paths=PackedStringArray("ButtonsOverlayNode", "InspectionPanelManagerNode", "HandManagerNode", "MouseControlNode", "AttackControllerNode", "PlayspaceNode", "CameraNode")]
+[sub_resource type="CSharpScript" id="CSharpScript_1aoxh"]
+script/source = "using Godot;
+using System;
+
+public partial class OverlayManager : Control
+{
+	// Called when the node enters the scene tree for the first time.
+	public override void _Ready()
+	{
+	}
+
+	// Called every frame. 'delta' is the elapsed time since the previous frame.
+	public override void _Process(double delta)
+	{
+	}
+}
+"
+
+[node name="BattleScene" type="Node" unique_id=587125568 node_paths=PackedStringArray("ButtonsOverlayNode", "InspectionPanelManagerNode", "OverlayManagerNode", "HandManagerNode", "MouseControlNode", "AttackControllerNode", "PlayspaceNode", "CameraNode")]
 script = ExtResource("1_kka0g")
 ButtonsOverlayNode = NodePath("UI/ButtonsOverlay")
 InspectionPanelManagerNode = NodePath("UI/InspectionPanelManager")
+OverlayManagerNode = NodePath("UI/OverlayManager")
 HandManagerNode = NodePath("UI/ButtonsOverlay/HandManager")
 MouseControlNode = NodePath("UI/ButtonsOverlay/HandManager/MouseControl")
 AttackControllerNode = NodePath("AttackController")
@@ -102,40 +121,11 @@ offset_right = 40.0
 offset_bottom = 40.0
 mouse_filter = 2
 
-[node name="Overlay" type="Control" parent="UI" unique_id=1144512325]
-visible = false
+[node name="OverlayManager" type="Control" parent="UI" unique_id=1932084273]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-mouse_filter = 1
-
-[node name="MarginContainer" type="MarginContainer" parent="UI/Overlay" unique_id=318543908]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-theme_override_constants/margin_left = 15
-theme_override_constants/margin_top = 15
-theme_override_constants/margin_right = 15
-theme_override_constants/margin_bottom = 15
-
-[node name="Panel" type="Panel" parent="UI/Overlay/MarginContainer" unique_id=1553497442]
-layout_mode = 2
-mouse_filter = 1
-
-[node name="ResultLabel" type="Label" parent="UI/Overlay/MarginContainer/Panel" unique_id=1123871836]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-theme_override_font_sizes/font_size = 96
-text = "Game Over"
-horizontal_alignment = 1
-vertical_alignment = 1
+script = SubResource("CSharpScript_1aoxh")

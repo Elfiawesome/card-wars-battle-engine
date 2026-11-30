@@ -28,6 +28,7 @@ public partial class BattleInstance : ClientInstance
 
 	[Export] public Control? ButtonsOverlayNode;
 	[Export] public InspectionPanelManager? InspectionPanelManagerNode;
+	[Export] public OverlayManager? OverlayManagerNode;
 	[Export] public HandManager? HandManagerNode;
 	[Export] public MouseControl? MouseControlNode;
 	[Export] public AttackController? AttackControllerNode;
@@ -160,24 +161,24 @@ public partial class BattleInstance : ClientInstance
 		UpdateCamera();
 		UpdateGameOver();
 		AttackControllerNode?.OnStateSynced();
-
-		// Update pt label TODO: Temp...
-		// GetNode<Label>("UI/ButtonsOverlay/MarginContainer/VBoxContainer/Label").Text = $"Pt: {State.Get<Player>(MyPlayerId)?.Pt ?? 0}";
 	}
 
 	private void UpdateGameOver()
 	{
-		// TODO: Temporary...
-		var overlayNode = GetNode<Control>("UI/Overlay");
-		var resultLabel = GetNode<Label>("UI/Overlay/MarginContainer/Panel/ResultLabel");
-		if (overlayNode is not null) overlayNode.Visible = State.Ext.GetOrCreate<CardWarsBattleState>().Outcome.IsGameOver;
-		if (resultLabel is null) return;
+		// OverlayManagerNode?.AddOverlay("", new(), Registry);
 
-		resultLabel.Text = State.Ext.GetOrCreate<CardWarsBattleState>().Outcome.IsGameOver
-			? State.Ext.GetOrCreate<CardWarsBattleState>().Outcome.IsDraw
-				? "Draw"
-				: State.Ext.GetOrCreate<CardWarsBattleState>().Outcome.WinningTeam is { } team ? $"Team {team} Wins!" : "Game Over"
-			: "";
+		// TODO: Temporary...
+		// var overlayNode = GetNode<Control>("UI/Overlay");
+		// var resultLabel = GetNode<Label>("UI/Overlay/MarginContainer/Panel/ResultLabel");
+		// if (overlayNode is not null) overlayNode.Visible = State.Ext.GetOrCreate<CardWarsBattleState>().Outcome.IsGameOver;
+		// if (resultLabel is null) return;
+
+
+		// resultLabel.Text = State.Ext.GetOrCreate<CardWarsBattleState>().Outcome.IsGameOver
+		// 	? State.Ext.GetOrCreate<CardWarsBattleState>().Outcome.IsDraw
+		// 		? "Draw"
+		// 		: State.Ext.GetOrCreate<CardWarsBattleState>().Outcome.WinningTeam is { } team ? $"Team {team} Wins!" : "Game Over"
+		// 	: "";
 	}
 
 	private void UpdateCamera()
