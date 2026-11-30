@@ -1,4 +1,3 @@
-using System;
 using CardWars.BattleEngine.Input;
 using CardWars.BattleEngine.Vanilla.Entity;
 using CardWars.BattleEngine.Vanilla.Features;
