@@ -4,6 +4,8 @@ using CardWars.Core.Registry;
 using Godot;
 using System.Collections.Generic;
 
+namespace CardWars.Client.scenes.cardwars.instance.battle;
+
 public partial class OverlayManager : Control
 {
 	public List<(Control, CompoundTag)> Overlays = [];

@@ -18,6 +18,7 @@ using CardWars.Vanilla.Shared;
 using CardWars.Vanilla.Shared.Packet;
 using Godot;
 using CardWars.BattleEngine.Vanilla.State;
+using CardWars.BattleEngine.Vanilla.Block;
 
 namespace CardWars.Client.scenes.cardwars.instance.battle;
 
@@ -130,6 +131,7 @@ public partial class BattleInstance : ClientInstance
 		foreach (var block in batch.Blocks)
 		{
 			BattleRuntime?.Engine.BlockHandlers.Execute(State, block);
+			if (block is PromptBlock promptBlock) OverlayManagerNode?.AddOverlay(promptBlock.PromptType, promptBlock.Payload, Registry);
 		}
 		SyncState();
 		// Play animation
