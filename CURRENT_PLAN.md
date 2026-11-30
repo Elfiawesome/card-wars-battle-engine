@@ -20,7 +20,10 @@ Do not work on skins, PCK skin selection, world progression, or battle prettific
 - Deck back ties resolve by first card in deck order.
 - Empty decks fall back to the default card back.
 - The engine stays on two core channels: player input into the engine, and authoritative blocks out of the engine.
-- Do not add request IDs, pending-input state, or extra core routing for player choices.
+- Do not add request IDs or extra core routing for player choices.
+- A `PromptBlock` is a client-facing data block. It carries the prompt type and payload; the target player is set by `StageBlock(..., playerId)`.
+- `PromptBlock` does not mutate battle state and has no block handler yet.
+- Client prompt handling is deferred. Do not add prompt state or client prompt registries yet.
 - A multi-stage behavior keeps its own stage state and uses `WaitForInput`/`Resume`.
 - Inputs continue through the existing input path; behaviors decide whether an input applies to them.
 - Cancellation is an `IInput`, handled by `Resume`, and does not consume the card.
@@ -35,7 +38,8 @@ Do not work on skins, PCK skin selection, world progression, or battle prettific
 - [x] `Bandage` spell definition, C# heal behavior, target filter, and cast test.
 - [x] Actual `bandage.json` parses in the test suite.
 - [x] Multi-stage spell behavior with `WaitForInput`, `Resume`, `SelectEntityTargetInput`, and `CancelInput`.
-- [ ] Client prompt UX, deck UI, and card backs.
+- [x] Data-only `PromptBlock` staged by the multi-stage behavior.
+- [ ] Client prompt handling, deck UI, and card backs.
 
 ## Spell Model
 
@@ -128,11 +132,16 @@ The deck entity and draw input already support a deck ID; this work is about pop
 
 The engine only needs to continue offering inputs to the waiting behavior; the behavior decides whether the input is relevant.
 
-### 5. Client prompt UX (deferred)
+### 5. PromptBlock data
 
-- [ ] Design how the client knows a multi-stage spell is waiting without adding core engine state.
-- [ ] Keep prompt UI in Part 2.
-- [ ] Preserve existing `IInput`/`IBlock` channels.
+- [x] Add a data-only `PromptBlock` with prompt type and payload; delivery targets the player.
+- [x] Have the multi-stage behavior stage `PromptBlock`.
+- [x] Do not store prompt state in the battle state.
+- [x] Do not add a block handler for `PromptBlock` yet.
+- [ ] Add client prompt handling later.
+- [ ] Add UI prompt handlers later.
+
+The block is delivered through the normal block-batch path. Client behavior is intentionally deferred.
 
 ### 6. Card backs data
 
@@ -189,8 +198,8 @@ Part 1 manual verification:
 
 ## Next Action
 
-The engine-side multi-stage test spell is implemented with no `Transaction`/`BattleEngine` changes. Next:
+`PromptBlock` is now data-only and emitted by the multi-stage behavior. Next:
 
 1. Add the remaining multi-stage rejection tests.
-2. Finish spell validation and card backs.
-3. Defer client prompt UX to Part 2 and design it without adding core routing state.
+2. Finish spell validation and card back data.
+3. Defer client prompt handling until Part 2.

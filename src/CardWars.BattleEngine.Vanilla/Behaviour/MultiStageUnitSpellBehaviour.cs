@@ -9,6 +9,7 @@ using CardWars.BattleEngine.Vanilla.Entity;
 using CardWars.BattleEngine.Vanilla.Features;
 using CardWars.BattleEngine.Vanilla.Rules;
 using CardWars.Core.Data.Tags;
+using CardWars.Vanilla.Shared;
 
 namespace CardWars.BattleEngine.Vanilla.Behaviour;
 
@@ -40,7 +41,7 @@ public class MultiStageUnitSpellBehaviour : Behaviour<UseCardRequestEvent>
 		_cardId = card.Id;
 		_stage = 0;
 
-		return BehaviourResult.WaitForInput;
+		return RequestPrompt(context);
 	}
 
 	public override BehaviourResult Resume(EntityId playerId, IInput input, BehaviourContext context)
@@ -58,7 +59,7 @@ public class MultiStageUnitSpellBehaviour : Behaviour<UseCardRequestEvent>
 
 			_allySlotIds.AddRange(allySlotIds);
 			_stage = 1;
-			return BehaviourResult.WaitForInput;
+			return RequestPrompt(context);
 		}
 
 		if (input is not SelectEntityTargetInput selection || selection.TargetIds.Count != 1)
@@ -81,6 +82,21 @@ public class MultiStageUnitSpellBehaviour : Behaviour<UseCardRequestEvent>
 		_enemySlotId = slot.Id;
 		Resolve(context);
 		return BehaviourResult.Complete;
+	}
+
+	private BehaviourResult RequestPrompt(BehaviourContext context)
+	{
+		var prompt = new PromptBlock(
+			SharedIds.Prompts.EntityTarget,
+			new CompoundTag()
+				.Set("stage", new IntTag(_stage))
+				.Set("count", new IntTag(_stage == 0 ? 2 : 1))
+				.Set("candidates", BuildCandidates(context.State, _stage == 0)));
+
+		context.StageBlock(prompt, _playerId);
+		context.CommitStagedBlocks();
+
+		return BehaviourResult.WaitForInput;
 	}
 
 	private bool TrySelectAllies(GameState state, IReadOnlyList<EntityId> targetIds, out List<EntityId> allySlotIds)
@@ -119,6 +135,21 @@ public class MultiStageUnitSpellBehaviour : Behaviour<UseCardRequestEvent>
 		blocks.Add(new DetachCardFromPlayerBlock(_playerId, spell.Id));
 		blocks.Add(new AttachCardToGraveyardBlock(_playerId, spell.Id));
 		context.StageBlocks(new BlockBatch(blocks));
+	}
+
+	private ListTag BuildCandidates(GameState state, bool allies)
+	{
+		var result = new ListTag();
+		foreach (var slot in state.OfType<UnitSlot>())
+		{
+			if (slot.HoldingCardId is null) continue;
+			var owner = state.GetParent<Player>(slot.Id);
+			var isAlly = owner?.Id == _playerId;
+			if (isAlly != allies) continue;
+			result.Add(new GuidTag(slot.Id.Value));
+		}
+
+		return result;
 	}
 
 	private static bool TryGetUnitSlot(GameState state, EntityId targetId, out UnitSlot? slot)

@@ -57,3 +57,4 @@ A list of patterns we use and NOT use
 - Use `IOutput` for engine-to-player commands; prompts are outputs, not blocks.
 - Cancellation is an `IInput` handled by `Resume`, not a separate channel.
 - Use generic entity-target inputs; each behavior validates the entity types it accepts.
+- Represent UI prompts as data-only `PromptBlock`s; do not store prompt state or route inputs through them.

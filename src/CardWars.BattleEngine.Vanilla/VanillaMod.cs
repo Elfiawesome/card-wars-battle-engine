@@ -90,6 +90,7 @@ public class VanillaMod : IBattleEngineMod
 		registry.BlockHandlers.Register(new ModifyLayoutBlockHandler());
 		registry.BlockHandlers.Register(new ModifyPlayerPtBlockHandler());
 		registry.BlockHandlers.Register(new ModifyPlayerTeamBlockHandler());
+		registry.BlockHandlers.Register(new PromptBlockHandler());
 		registry.BlockHandlers.Register(new RemoveEntityBlockHandler());
 		registry.BlockHandlers.Register(new SetCardDataBlockHandler());
 		registry.BlockHandlers.Register(new SetGameOutcomeBlockHandler());

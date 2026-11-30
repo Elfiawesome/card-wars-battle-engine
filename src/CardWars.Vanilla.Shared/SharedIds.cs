@@ -48,6 +48,13 @@ public static class SharedIds
 		public static readonly ResourceId Spell = CardWarsIds.Vanilla("deck_types/spell");
 	}
 
+	public static class Prompts
+	{
+		public static readonly ResourceId EntityTarget = CardWarsIds.Vanilla("prompts/entity_target");
+		public static readonly ResourceId SelectHandCards = CardWarsIds.Vanilla("prompts/select_hand_cards");
+		public static readonly ResourceId SelectOption = CardWarsIds.Vanilla("prompts/select_option");
+	}
+
 	public static class Animations
 	{
 		public static readonly ResourceId PlayerIntroduction = CardWarsIds.Vanilla("battle/animation/player_introduction_animation");

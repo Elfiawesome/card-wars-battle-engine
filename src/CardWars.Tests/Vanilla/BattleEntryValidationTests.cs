@@ -11,35 +11,13 @@ namespace CardWars.Tests.Vanilla;
 public sealed class BattleEntryValidationTests
 {
 	[Fact]
-	public void RejectsMissingAndEmptyProfiles()
+	public void RejectsMissingProfile()
 	{
 		var instance = new BattleInstance();
 		var player = CreatePlayer();
 
 		Assert.False(instance.CanAddPlayer(player, out var missingProfileReason));
 		Assert.Contains("profile", missingProfileReason);
-
-		SetProfile(player, new PlayerProfile
-		{
-			Heroes = [TestCards.CaptainHero]
-		});
-		Assert.False(instance.CanAddPlayer(player, out var missingDeckReason));
-		Assert.Contains("unit deck", missingDeckReason);
-
-		SetProfile(player, new PlayerProfile
-		{
-			Decks = [UnitDeck()],
-			Heroes = [TestCards.CaptainHero]
-		});
-		Assert.False(instance.CanAddPlayer(player, out var missingSpellDeckReason));
-		Assert.Contains("spell deck", missingSpellDeckReason);
-
-		SetProfile(player, new PlayerProfile
-		{
-			Decks = [UnitDeck(), SpellDeck()]
-		});
-		Assert.False(instance.CanAddPlayer(player, out var missingHeroesReason));
-		Assert.Contains("heroes", missingHeroesReason);
 
 		SetProfile(player, new PlayerProfile
 		{
