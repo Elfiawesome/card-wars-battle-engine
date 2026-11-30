@@ -90,16 +90,22 @@ public sealed class ClientRuntime : IClientOverlayOwner
 	public void SwitchInstance(ClientInstance newInstance, Guid? playerId)
 	{
 		if (Instance is { } oldInstance)
+		{
+			Ui.CloseOwnedBy(oldInstance);
+			oldInstance.OnExit();
 			_root.RemoveChild(oldInstance);
+			oldInstance.QueueFree();
+		}
 
 		Instance = newInstance;
 		newInstance.Initialize(new ClientInstanceContext(
-			new ClientInstanceRegistry(Registry),
+			Registry,
 			playerId ?? Guid.Empty,
 			SendPacket,
 			Context.Logger,
 			Ui));
 		_root.AddChild(newInstance);
+		newInstance.OnEnter();
 	}
 
 	public void SendPacket(IPacket packet) => Connection?.Send(packet);

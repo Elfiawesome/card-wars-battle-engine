@@ -24,8 +24,8 @@ namespace CardWars.Client.scenes.cardwars.instance.battle;
 
 public partial class BattleInstance : ClientInstance
 {
-	public BattleViewRegistry? BattleView => Registry.Client?.GetExtension<BattleViewRegistry>();
-	public BattleClientRuntime? BattleRuntime => Registry.Client?.GetExtension<BattleClientRuntime>();
+	public BattleViewRegistry? BattleView => Registry.GetExtension<BattleViewRegistry>();
+	public BattleClientRuntime? BattleRuntime => Registry.GetExtension<BattleClientRuntime>();
 
 	[Export] public Control? ButtonsOverlayNode;
 	[Export] public InspectionPanelManager? InspectionPanelManagerNode;
@@ -305,7 +305,7 @@ public partial class EntityNode3D : Node3D
 
 		if (_targetHighlight is null)
 		{
-			_targetHighlight = BattleInstance?.Registry.Client?.UserInterface.Instantiate<TargetHighlight>(SharedIds.UI.TargetHighlight);
+			_targetHighlight = BattleInstance?.Registry.UserInterface.Instantiate<TargetHighlight>(SharedIds.UI.TargetHighlight);
 			if (_targetHighlight is null) return;
 
 			AddChild(_targetHighlight);

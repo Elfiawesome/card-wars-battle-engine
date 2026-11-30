@@ -158,7 +158,7 @@ public partial class HandManager : Control
 		// TODO: Get skin and place it inside
 		var displayIdN = BattleInstance.BattleView?.DefaultCardDisplay;
 		if (displayIdN is not { } displayId) return;
-		var card = instance.Registry.Client?.UserInterface.Instantiate<CardDisplay>(displayId);
+		var card = instance.Registry.UserInterface.Instantiate<CardDisplay>(displayId);
 		if (card is null) return;
 
 		card.Scale = Vector2.Zero;
@@ -237,7 +237,7 @@ public partial class HandManager : Control
 						RefreshTargeting();
 
 						LineArrow?.QueueFree();
-						LineArrow = BattleInstance?.Registry.Client?.UserInterface.Instantiate<LineArrow>(SharedIds.UI.LineArrow);
+						LineArrow = BattleInstance?.Registry.UserInterface.Instantiate<LineArrow>(SharedIds.UI.LineArrow);
 						if (LineArrow is not null) AddChild(LineArrow);
 					}
 				}

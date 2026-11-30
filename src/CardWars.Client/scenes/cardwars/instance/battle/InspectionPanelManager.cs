@@ -1,3 +1,4 @@
+using CardWars.Client.scripts.core;
 using CardWars.BattleEngine.Vanilla.Attacks;
 using CardWars.BattleEngine.Vanilla.Entity;
 using CardWars.Client.scenes.core.game_session;
@@ -19,35 +20,35 @@ public partial class InspectionPanelManager : Control
 	private readonly List<Control> _inspectionPanels = [];
 	public VBoxContainer Container => GetNode<VBoxContainer>("VBoxContainer");
 
-	public void PopulatePanels(GenericCard card, BattleViewRegistry battleView, ClientInstanceRegistry clientInstanceRegistry)
+	public void PopulatePanels(GenericCard card, BattleViewRegistry battleView, ClientRegistry registry)
 	{
 		// For now, all the details are hardcoded
 		List<CardInspectionData> panels = [
-			..GetPanelsData(PanelGroupings.Ability, card, clientInstanceRegistry),
-			..GetPanelsData(PanelGroupings.AbilityType, card, clientInstanceRegistry),
-			..GetPanelsData(PanelGroupings.SpAtks, card, clientInstanceRegistry)
+			..GetPanelsData(PanelGroupings.Ability, card, registry),
+			..GetPanelsData(PanelGroupings.AbilityType, card, registry),
+			..GetPanelsData(PanelGroupings.SpAtks, card, registry)
 		];
 
 		if (panels.Count == 0) return;
 
 		foreach (var inspectionData in panels)
 		{
-			var panel = AddPanel(inspectionData, battleView, clientInstanceRegistry);
+			var panel = AddPanel(inspectionData, battleView, registry);
 			if (panel == null) return;
 		}
 	}
 
-	public Control? AddPanel(CardInspectionData inspectionData, BattleViewRegistry battleView, ClientInstanceRegistry clientInstanceRegistry)
+	public Control? AddPanel(CardInspectionData inspectionData, BattleViewRegistry battleView, ClientRegistry registry)
 	{
 		// Get the inspection design skin TODO: Maybe switch it up with skins?
-		var panel = clientInstanceRegistry.Client?.UserInterface.Instantiate<Control>(battleView.DefaultCardInspectionPanel);
+		var panel = registry.UserInterface.Instantiate<Control>(battleView.DefaultCardInspectionPanel);
 		if (panel is null) return null;
 
 		Container.AddChild(panel);
 		panel.MouseFilter = MouseFilterEnum.Ignore;
 		panel.MouseBehaviorRecursive = MouseBehaviorRecursiveEnum.Disabled;
 
-		ApplyInspectionData(panel, inspectionData, clientInstanceRegistry);
+		ApplyInspectionData(panel, inspectionData, registry);
 
 		_inspectionPanels.Add(panel);
 		return panel;
@@ -77,11 +78,11 @@ public partial class InspectionPanelManager : Control
 	public void PopulateAndArrangePanels(
 		GenericCard card,
 		BattleViewRegistry battleView,
-		ClientInstanceRegistry clientInstanceRegistry,
+		ClientRegistry registry,
 		Rect2 rect
 	)
 	{
-		PopulatePanels(card, battleView, clientInstanceRegistry);
+		PopulatePanels(card, battleView, registry);
 		ArrangePanels(rect);
 	}
 
@@ -97,12 +98,12 @@ public partial class InspectionPanelManager : Control
 		_inspectionPanels.Clear();
 	}
 
-	private void ApplyInspectionData(Control panel, CardInspectionData data, ClientInstanceRegistry clientInstanceRegistry)
+	private void ApplyInspectionData(Control panel, CardInspectionData data, ClientRegistry registry)
 	{
 		if (panel.HasMethod("set_content"))
 		{
 			var texture = data.IconId is { } iconId
-				? clientInstanceRegistry.Client?.Resources.Instantiate<Texture2D>(iconId) ?? new ImageTexture()
+				? registry.Resources.Instantiate<Texture2D>(iconId) ?? new ImageTexture()
 				: new ImageTexture();
 			panel.Call("set_content", data.Title, texture, data.Text, data.Color);
 		}
@@ -122,9 +123,9 @@ public partial class InspectionPanelManager : Control
 		panel.Call("set_grid", cells, grid.Width);
 	}
 
-	public List<CardInspectionData> GetPanelsData(PanelGroupings panelGroupings, GenericCard card, ClientInstanceRegistry registry)
+	public List<CardInspectionData> GetPanelsData(PanelGroupings panelGroupings, GenericCard card, ClientRegistry registry)
 	{
-		if (registry.Client?.GetExtension<BattleClientRuntime>() is not { } battleRuntime) return [];
+		if (registry.GetExtension<BattleClientRuntime>() is not { } battleRuntime) return [];
 		var battleEngine = battleRuntime.Engine;
 		var definitions = battleRuntime.Definitions;
 

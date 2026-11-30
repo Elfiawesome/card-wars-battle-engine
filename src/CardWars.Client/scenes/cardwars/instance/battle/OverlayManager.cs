@@ -1,3 +1,4 @@
+using CardWars.Client.scripts.core;
 using CardWars.Client.scenes.core.game_session;
 using CardWars.Core.Data.Tags;
 using CardWars.Core.Registry;
@@ -9,9 +10,9 @@ namespace CardWars.Client.scenes.cardwars.instance.battle;
 public partial class OverlayManager : Control
 {
 	public List<(Control, CompoundTag)> Overlays = [];
-	public void AddOverlay(ResourceId id, CompoundTag data, ClientInstanceRegistry clientInstanceRegistry)
+	public void AddOverlay(ResourceId id, CompoundTag data, ClientRegistry registry)
 	{
-		var node = clientInstanceRegistry.Client?.UserInterface.Instantiate<Control>(id);
+		var node = registry.UserInterface.Instantiate<Control>(id);
 		if (node is not null) AddOverlay(node, data);
 	}
 

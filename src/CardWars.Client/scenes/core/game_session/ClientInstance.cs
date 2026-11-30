@@ -16,7 +16,7 @@ public partial class ClientInstance : Node, IClientOverlayOwner
 	public ClientInstanceContext Context => _context
 		?? throw new InvalidOperationException("Client instance has not been initialized.");
 
-	public ClientInstanceRegistry Registry => Context.Registry;
+	public ClientRegistry Registry => Context.Registry;
 
 	public Guid MyPlayerId => Context.PlayerId;
 	public Logger Logger => Context.Logger;
@@ -28,20 +28,23 @@ public partial class ClientInstance : Node, IClientOverlayOwner
 		_context = context;
 	}
 
+	public virtual void OnEnter()
+	{
+	}
+
+	public virtual void OnExit()
+	{
+	}
+
 	public virtual bool OnPacket(IPacket packet, PacketContextClient context) => false;
 
 	public void SendPacket(IPacket packet) => Context.SendPacket(packet);
 }
 
 public readonly record struct ClientInstanceContext(
-	ClientInstanceRegistry Registry,
+	ClientRegistry Registry,
 	Guid PlayerId,
 	Action<IPacket> SendPacket,
 	Logger Logger,
 	ClientUiHost Ui
-);
-
-public record struct ClientInstanceRegistry(
-	// TODO: Legacy, we removed battle registry and now just have this wrapper
-	ClientRegistry? Client
 );

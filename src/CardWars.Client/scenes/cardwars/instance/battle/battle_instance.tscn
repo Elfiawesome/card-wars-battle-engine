@@ -7,6 +7,7 @@
 [ext_resource type="Script" uid="uid://dcvfjhtw2ibf2" path="res://scenes/cardwars/instance/battle/InspectionPanelManager.cs" id="5_1aoxh"]
 [ext_resource type="Script" uid="uid://d0bhmtleyro4k" path="res://scenes/cardwars/instance/battle/Camera.cs" id="5_4jex4"]
 [ext_resource type="Script" uid="uid://cevyuc4l4qfr3" path="res://scenes/cardwars/instance/battle/AttackController.cs" id="6_attack"]
+[ext_resource type="Script" uid="uid://bt36hwc0kvvj8" path="res://scenes/cardwars/instance/battle/OverlayManager.cs" id="8_afhs5"]
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_4jex4"]
 albedo_texture = ExtResource("4_3esg4")
@@ -14,24 +15,6 @@ albedo_texture = ExtResource("4_3esg4")
 [sub_resource type="PlaneMesh" id="PlaneMesh_4cb27"]
 material = SubResource("StandardMaterial3D_4jex4")
 size = Vector2(32, 32)
-
-[sub_resource type="CSharpScript" id="CSharpScript_1aoxh"]
-script/source = "using Godot;
-using System;
-
-public partial class OverlayManager : Control
-{
-	// Called when the node enters the scene tree for the first time.
-	public override void _Ready()
-	{
-	}
-
-	// Called every frame. 'delta' is the elapsed time since the previous frame.
-	public override void _Process(double delta)
-	{
-	}
-}
-"
 
 [node name="BattleScene" type="Node" unique_id=587125568 node_paths=PackedStringArray("ButtonsOverlayNode", "InspectionPanelManagerNode", "OverlayManagerNode", "HandManagerNode", "MouseControlNode", "AttackControllerNode", "PlayspaceNode", "CameraNode")]
 script = ExtResource("1_kka0g")
@@ -128,4 +111,5 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-script = SubResource("CSharpScript_1aoxh")
+mouse_filter = 2
+script = ExtResource("8_afhs5")

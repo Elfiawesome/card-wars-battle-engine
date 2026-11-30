@@ -155,16 +155,16 @@ PromptBlock
 ### Phase 2 - Instance Context and Lifecycle
 
 - [x] Extend `ClientInstanceContext` with `ClientUiHost`.
-- [ ] Remove `ClientInstanceRegistry`.
-- [ ] Remove nullable registry chains from instance/view code.
-- [ ] Add `OnEnter`/`OnExit` lifecycle to `ClientInstance`.
-- [ ] Update `ClientRuntime.SwitchInstance` to:
+- [x] Remove `ClientInstanceRegistry`.
+- [x] Remove nullable registry chains from instance/view code.
+- [x] Add `OnEnter`/`OnExit` lifecycle to `ClientInstance`.
+- [x] Update `ClientRuntime.SwitchInstance` to:
   - close overlays owned by the old instance
   - call `OnExit`
   - remove and queue-free the old instance
   - initialize, add, and call `OnEnter` on the new instance
-- [ ] Update `WorldInstance` and `BattleInstance` to the new context.
-- [ ] Verify packet routing still goes instance first, then global handlers.
+- [x] Update `WorldInstance` and `BattleInstance` to the new context.
+- [x] Verify packet routing still goes instance first, then global handlers.
 
 ### Phase 3 - Battle UI and Prompts
 

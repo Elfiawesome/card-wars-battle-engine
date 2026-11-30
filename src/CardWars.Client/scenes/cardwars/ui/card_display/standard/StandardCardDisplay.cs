@@ -1,3 +1,4 @@
+using CardWars.Client.scripts.core;
 using System.Linq;
 using CardWars.Client.scenes.core.game_session;
 using CardWars.Client.scripts.cardwars.registry;
@@ -34,7 +35,7 @@ public partial class StandardCardDisplay : CardDisplay
 	private float _idleTime;
 	private Vector2 _mouseOffset;
 
-	public override void SetData(CompoundTag data, ClientInstanceRegistry registry)
+	public override void SetData(CompoundTag data, ClientRegistry registry)
 	{
 		if (BackgroundArt is not { } backgroundArt) return;
 		if (MainArt is not { } mainArt) return;
@@ -55,7 +56,7 @@ public partial class StandardCardDisplay : CardDisplay
 		if (FlavourTextLabel is not { } flavourTextLabel) return;
 		if (AbilitiesContainer is not { } abilitiesContainer) return;
 
-		var definitions = registry.Client?.GetExtension<BattleClientRuntime>()?.Definitions;
+		var definitions = registry.GetExtension<BattleClientRuntime>()?.Definitions;
 
 		nameLabel.Text = data.GetString("name");
 		worldLabel.Text = data.GetString("world");
@@ -68,11 +69,11 @@ public partial class StandardCardDisplay : CardDisplay
 		if (data.GetCompound("textures") is CompoundTag textures)
 		{
 			ResourceId mainResourceId = ResourceId.Parse(textures.GetString("main"));
-			if (registry.Client?.Resources.Instantiate<Texture2D>(mainResourceId) is { } mainResource)
+			if (registry.Resources.Instantiate<Texture2D>(mainResourceId) is { } mainResource)
 				mainArt.Texture = mainResource;
 
 			ResourceId backgroundResourceId = ResourceId.Parse(textures.GetString("background"));
-			if (registry.Client?.Resources.Instantiate<Texture2D>(backgroundResourceId) is { } backgroundResource)
+			if (registry.Resources.Instantiate<Texture2D>(backgroundResourceId) is { } backgroundResource)
 				backgroundArt.Texture = backgroundResource;
 		}
 
@@ -108,7 +109,7 @@ public partial class StandardCardDisplay : CardDisplay
 						);
 						if (aType is null) continue;
 
-						var aTypeTex = registry.Client?.Resources.Instantiate<Texture>(ResourceId.Parse(aType.GetString("texture")))
+						var aTypeTex = registry.Resources.Instantiate<Texture>(ResourceId.Parse(aType.GetString("texture")))
 							?? new ImageTexture();
 
 						abilityItems.Add(new Godot.Collections.Dictionary
@@ -143,7 +144,7 @@ public partial class StandardCardDisplay : CardDisplay
 						if (attackDef is null) continue;
 
 						var aText = attackDef.GetString("name") ?? "";
-						var aTexture = registry.Client?.Resources.Instantiate<Texture>(ResourceId.Parse(attackDef.GetString("texture")))
+						var aTexture = registry.Resources.Instantiate<Texture>(ResourceId.Parse(attackDef.GetString("texture")))
 							?? new ImageTexture();
 
 						spAtkItems.Add(new Godot.Collections.Dictionary()
