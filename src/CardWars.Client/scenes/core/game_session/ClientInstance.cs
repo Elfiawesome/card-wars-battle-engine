@@ -1,5 +1,6 @@
 using Logger = CardWars.Core.Logging.Logger;
 using System;
+using CardWars.Client.scenes.core.ui;
 using CardWars.Client.scripts.core;
 using CardWars.Client.scripts.core.packet;
 using CardWars.Core.Network.Packet;
@@ -18,6 +19,7 @@ public partial class ClientInstance : Node
 
 	public Guid MyPlayerId => Context.PlayerId;
 	public Logger Logger => Context.Logger;
+	public OverlayManager Overlays => Context.Overlays;
 
 	public void Initialize(ClientInstanceContext context)
 	{
@@ -35,7 +37,8 @@ public readonly record struct ClientInstanceContext(
 	ClientInstanceRegistry Registry,
 	Guid PlayerId,
 	Action<IPacket> SendPacket,
-	Logger Logger
+	Logger Logger,
+	OverlayManager Overlays
 );
 
 public record struct ClientInstanceRegistry(

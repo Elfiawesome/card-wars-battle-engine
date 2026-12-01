@@ -5,6 +5,7 @@ using CardWars.Client.scripts.cardwars.layout;
 using CardWars.Client.scripts.cardwars.packet;
 using CardWars.Client.scripts.cardwars.registry;
 using CardWars.Client.scripts.core;
+using CardWars.Client.scripts.core.ui;
 using CardWars.ModLoader;
 using CardWars.Vanilla.Shared;
 
@@ -34,8 +35,18 @@ public class VanillaMod : IClientMod
 		registry.UserInterface.Register(SharedIds.UI.StandardCardDisplay, "res://scenes/cardwars/ui/card_display/standard/standard_card_display.tscn");
 		registry.UserInterface.Register(SharedIds.UI.StandardCardInspectionPanel, "res://scenes/cardwars/ui/card_inspection_panel/standard/standard_card_inspection_panel.tscn");
 		
-		registry.UserInterface.Register(SharedIds.UI.LineArrow, "res://scenes/cardwars/ui/battle/line_arrow.tscn");
-		registry.UserInterface.Register(SharedIds.UI.TargetHighlight, "res://scenes/cardwars/ui/battle/target_highlight.tscn");
+		registry.UserInterface.Register(SharedIds.UI.LineArrow, "res://scenes/cardwars/ui/battle/annotation/line_arrow.tscn");
+		registry.UserInterface.Register(SharedIds.UI.TargetHighlight, "res://scenes/cardwars/ui/battle/annotation/target_highlight.tscn");
+		registry.UserInterface.Register(SharedIds.UI.BattleHandManager, "res://scenes/cardwars/ui/battle/battle_hud/hand_manager.tscn");
+		registry.UserInterface.Register(SharedIds.UI.BattleInspectionPanelManager, "res://scenes/cardwars/ui/battle/battle_hud/inspection_panel_manager.tscn");
+		registry.UserInterface.Register(SharedIds.UI.BattleMouseControl, "res://scenes/cardwars/ui/battle/battle_hud/mouse_control.tscn");
+		registry.UserInterface.Register(SharedIds.UI.BattleGameOver, "res://scenes/cardwars/ui/battle/battle_game_over.tscn");
+		registry.UserInterface.Register(SharedIds.Prompts.EntityTarget, "res://scenes/cardwars/ui/prompts/entity_target_prompt.tscn");
+		registry.UserInterface.Register(SharedIds.Prompts.SelectHandCards, "res://scenes/cardwars/ui/prompts/card_selection_prompt.tscn");
+		registry.UserInterface.Register(SharedIds.Prompts.SelectOption, "res://scenes/cardwars/ui/prompts/option_prompt.tscn");
+		registry.PromptOverlays.Register(SharedIds.Prompts.EntityTarget, OverlayKind.Hud);
+		registry.PromptOverlays.Register(SharedIds.Prompts.SelectHandCards, OverlayKind.Modal);
+		registry.PromptOverlays.Register(SharedIds.Prompts.SelectOption, OverlayKind.Modal);
 
 		// Set display
 		BattleViewRegistry.DefaultCardDisplay = SharedIds.UI.StandardCardDisplay;

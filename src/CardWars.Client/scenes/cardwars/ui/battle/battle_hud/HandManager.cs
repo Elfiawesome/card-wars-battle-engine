@@ -1,18 +1,22 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+
 using CardWars.BattleEngine.State;
 using CardWars.BattleEngine.Vanilla.Entity;
 using CardWars.BattleEngine.Vanilla.Features;
 using CardWars.Client.scenes.cardwars.instance.battle.entities;
+using CardWars.Client.scenes.cardwars.instance.battle;
 using CardWars.Client.scenes.cardwars.ui.battle;
 using CardWars.Client.scenes.cardwars.ui.card_display;
+using CardWars.Client.scripts.core.ui;
+using CardWars.Core.Data.Tags;
 using CardWars.Vanilla.Shared;
 using Godot;
 
-namespace CardWars.Client.scenes.cardwars.instance.battle;
+namespace CardWars.Client.scenes.cardwars.ui.battle.battle_hud;
 
-public partial class HandManager : Control
+public partial class HandManager : Control, IOverlayController
 {
 	public const float HandAngleDeg = 100.0f;
 	public const float CardAngleDeg = 180.0f;
@@ -28,12 +32,36 @@ public partial class HandManager : Control
 	public LineArrow? LineArrow = null;
 	public HashSet<EntityId> ArrowTargets = [];
 	public BattleInstance? BattleInstance { get; private set; }
+	public InspectionPanelManager? InspectionPanels { get; set; }
+
+	public void Open(OverlayContext context)
+	{
+		if (context.GetInstance<BattleInstance>() is not { } battleInstance)
+		{
+			context.Host.Close(context.View);
+			return;
+		}
+
+		Setup(battleInstance);
+	}
+
+	public void Close(Action onClosed)
+	{
+		if (BattleInstance is not null)
+			BattleInstance.StateSynced -= OnStateSynced;
+
+		ResetArrows();
+		onClosed();
+	}
+
+	private void OnStateSynced() => RefreshTargeting();
 
 	public void Setup(BattleInstance battleInstance)
 	{
 		if (BattleInstance is not null)
 			throw new InvalidOperationException("Hand manager has already been initialized.");
 		BattleInstance = battleInstance;
+		BattleInstance.StateSynced += OnStateSynced;
 	}
 
 	private readonly Dictionary<EntityId, CardDisplay> _cards = [];
@@ -70,7 +98,7 @@ public partial class HandManager : Control
 			// FUCKING HELL THIS IS UNHOLY
 			if (_isHoldingCardChanged != target)
 			{
-				BattleInstance.InspectionPanelManagerNode?.ClearInspectionPanels(); _isHoldingCardChanged = target;
+				InspectionPanels?.ClearInspectionPanels(); _isHoldingCardChanged = target;
 			}
 			else
 			{
@@ -86,7 +114,7 @@ public partial class HandManager : Control
 			)
 			{
 				var rect = GetScreenRect(card3D, camera);
-				BattleInstance?.InspectionPanelManagerNode?.PopulateAndArrangePanels(
+				InspectionPanels?.PopulateAndArrangePanels(
 					card,
 					battleView,
 					BattleInstance.Registry,
@@ -302,7 +330,7 @@ public partial class HandManager : Control
 		if (totalCard == 0)
 		{
 			HoveredCard = null;
-			BattleInstance?.InspectionPanelManagerNode?.ClearInspectionPanels();
+			InspectionPanels?.ClearInspectionPanels();
 			ResetArrows();
 			return;
 		}
@@ -393,14 +421,14 @@ public partial class HandManager : Control
 		}
 
 		// Arrange panels
-		BattleInstance?.InspectionPanelManagerNode?.ClearInspectionPanels();
+		InspectionPanels?.ClearInspectionPanels();
 		if (HoveredCard is not null)
 		{
 			if (inspectionRect is { } rect)
 			{
 				if (BattleInstance?.State.Get<GenericCard>(Cards.FirstOrDefault(s => s.Value == HoveredCard).Key) is { } card
 					&& BattleInstance.BattleView is { } battleView
-					&& BattleInstance.InspectionPanelManagerNode is { } managerNode
+					&& InspectionPanels is { } managerNode
 				)
 				{
 					managerNode.ZIndex = HoverZIndex;

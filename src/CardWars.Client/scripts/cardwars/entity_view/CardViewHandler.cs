@@ -94,7 +94,7 @@ public class CardViewHandler : IEntityViewHandler<GenericCard>
 
 	private static void SyncHand(BattleInstance instance, IReadOnlyCollection<GenericCard> entities)
 	{
-		var hand = instance.HandManagerNode;
+		var hand = instance.HandManager;
 		if (hand is null) return;
 
 		var handIds = entities

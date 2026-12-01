@@ -1,6 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="FontVariation" path="res://assets/cardwars/font/rajdhani/rajdhani.tres" id="1_rajdhani"]
+[ext_resource type="Script" path="res://scenes/cardwars/ui/prompts/CardSelectionPromptController.cs" id="3_controller"]
 [ext_resource type="FontVariation" path="res://assets/cardwars/font/hedvig_letters_sans/hedvig_letters_sans.tres" id="2_hedvig"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_modal"]
@@ -50,6 +51,7 @@ content_margin_right = 18.0
 content_margin_bottom = 8.0
 
 [node name="CardSelectionPrompt" type="Control"]
+script = ExtResource("3_controller")
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0

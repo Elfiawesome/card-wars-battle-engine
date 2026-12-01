@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using CardWars.Client.scenes.core.game_session;
+using CardWars.Client.scenes.core.ui;
 using CardWars.Client.scripts.cardwars.registry;
 using CardWars.Client.scripts.core.content;
 using CardWars.Client.scripts.core.packet;
@@ -15,12 +16,14 @@ namespace CardWars.Client.scripts.core.application;
 public sealed class ClientRuntime
 {
 	private readonly Node _root;
+	private readonly OverlayManager _overlays;
 	private readonly IReadOnlyList<IClientMod> _mods;
 	private readonly IConnection _connection;
 	private bool _started;
 
 	public ClientRuntime(
 		Node root,
+		OverlayManager overlays,
 		SessionContext context,
 		string connectingUsername,
 		ClientProfileStore profiles,
@@ -28,6 +31,7 @@ public sealed class ClientRuntime
 		IConnection connection)
 	{
 		_root = root;
+		_overlays = overlays;
 		_mods = mods;
 		_connection = connection;
 		Context = context;
@@ -66,6 +70,9 @@ public sealed class ClientRuntime
 		foreach (var mod in _mods)
 			mod.OnLoad(Registry, Context.Content.ClientData);
 
+		// Setup overlay manager
+		_overlays.Initialize(Registry, Context.Logger);
+
 		Connection = _connection;
 		_started = true;
 	}
@@ -84,14 +91,19 @@ public sealed class ClientRuntime
 	public void SwitchInstance(ClientInstance newInstance, Guid? playerId)
 	{
 		if (Instance is { } oldInstance)
+		{
+			_overlays.SetInstance(null);
 			_root.RemoveChild(oldInstance);
+		}
 
 		Instance = newInstance;
 		newInstance.Initialize(new ClientInstanceContext(
 			new ClientInstanceRegistry(Registry),
 			playerId ?? Guid.Empty,
 			SendPacket,
-			Context.Logger));
+			Context.Logger,
+			_overlays));
+		_overlays.SetInstance(newInstance);
 		_root.AddChild(newInstance);
 	}
 
@@ -107,6 +119,7 @@ public sealed class ClientRuntime
 
 	public void Stop()
 	{
+		_overlays.CloseAll();
 		Connection?.Disconnect();
 		Connection = null;
 		_started = false;

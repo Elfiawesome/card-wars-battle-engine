@@ -6,6 +6,7 @@ using CardWars.BattleEngine.Vanilla.Entity;
 using CardWars.BattleEngine.Vanilla.Features;
 using CardWars.Client.scenes.cardwars.instance.battle.entities;
 using CardWars.Client.scenes.cardwars.ui.battle;
+using CardWars.Client.scenes.cardwars.ui.battle.battle_hud;
 using CardWars.Vanilla.Shared;
 using Godot;
 using CardWars.BattleEngine.Vanilla.State;
@@ -15,14 +16,16 @@ namespace CardWars.Client.scenes.cardwars.instance.battle;
 public partial class AttackController : Node
 {
 	public BattleInstance? BattleInstance { get; private set; }
+	public CanvasItem? ArrowParent { get; set; }
 
 	private readonly HashSet<EntityId> _selected = [];
 	private readonly Dictionary<EntityId, LineArrow> _arrows = [];
 	private readonly Dictionary<EntityId, HashSet<EntityId>> _targets = [];
 
-	public void Setup(BattleInstance battleInstance)
+	public void Setup(BattleInstance battleInstance, CanvasItem? arrowParent)
 	{
 		BattleInstance = battleInstance;
+		ArrowParent = arrowParent;
 		BattleInstance.OnHovered3DTargetClicked += HandleClick;
 	}
 
@@ -36,7 +39,7 @@ public partial class AttackController : Node
 			return;
 		}
 
-		if (BattleInstance.HandManagerNode is not CanvasItem arrowParent) return;
+		if (ArrowParent is not { } arrowParent) return;
 		if (BattleInstance.CameraNode is not { } camera) return;
 
 		foreach (var attackerId in _selected)
@@ -67,7 +70,7 @@ public partial class AttackController : Node
 	public void HandleClick(EntityNode3D? clicked)
 	{
 		if (BattleInstance is null) return;
-		if (BattleInstance.HandManagerNode?.SelectedCard is not null) return;
+		if (ArrowParent is HandManager { SelectedCard: not null }) return;
 		if (!CanAct()) return;
 
 		if (clicked is Card3D heroNode
@@ -241,7 +244,8 @@ public partial class AttackController : Node
 
 	private void CreateArrow(EntityId attackerId)
 	{
-		if (BattleInstance?.HandManagerNode is not { } parent) return;
+		if (ArrowParent is not { } parent) return;
+		if (BattleInstance is null) return;
 		if (BattleInstance.Registry.Client?.UserInterface.Instantiate<LineArrow>(SharedIds.UI.LineArrow) is not { } arrow) return;
 
 		parent.AddChild(arrow);

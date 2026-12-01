@@ -23,7 +23,10 @@ Do not work on skins, PCK skin selection, world progression, or battle prettific
 - Do not add request IDs or extra core routing for player choices.
 - A `PromptBlock` is a client-facing data block. It carries the prompt type and payload; the target player is set by `StageBlock(..., playerId)`.
 - `PromptBlock` does not mutate battle state and has no block handler yet.
-- Client prompt handling is deferred. Do not add prompt state or client prompt registries yet.
+- Client prompt handling uses the session-level `OverlayManager`; do not add prompt state or prompt registries to the battle engine.
+- `OverlayManager` has `Instance` and `Global` scopes, each with `Hud`, `Modal`, and `Toast` kinds.
+- Battle UI is opened as an instance HUD overlay; `BattleInstance` no longer owns individual UI scene exports.
+- Prompt controllers send normal `IInput`s through the overlay action source.
 - A multi-stage behavior keeps its own stage state and uses `WaitForInput`/`Resume`.
 - Inputs continue through the existing input path; behaviors decide whether an input applies to them.
 - Cancellation is an `IInput`, handled by `Resume`, and does not consume the card.
@@ -39,7 +42,11 @@ Do not work on skins, PCK skin selection, world progression, or battle prettific
 - [x] Actual `bandage.json` parses in the test suite.
 - [x] Multi-stage spell behavior with `WaitForInput`, `Resume`, `SelectEntityTargetInput`, and `CancelInput`.
 - [x] Data-only `PromptBlock` staged by the multi-stage behavior.
-- [ ] Client prompt handling, deck UI, and card backs.
+- [x] Session-level overlay manager with instance/global scopes and HUD/modal/toast kinds.
+- [x] Battle UI is opened directly by `BattleInstance`; hand/inspection are appended instance HUD overlays.
+- [x] Entity-target, card-selection, and option prompt scenes have controllers.
+- [x] Overlay controllers support typed instance access and callback-based close.
+- [ ] Deck UI and card backs.
 
 ## Spell Model
 
@@ -127,7 +134,7 @@ The deck entity and draw input already support a deck ID; this work is about pop
 - [x] Handle `CancelInput` in `Resume` without consuming the card.
 - [x] Do not add pending-input state or request IDs to `Transaction` or `BattleEngine`.
 - [x] Add a multi-stage test spell: select two allies together, then one enemy.
-- [ ] Decide the client prompt UX without adding core state.
+- [x] Decide the client prompt UX without adding core state.
 - [ ] Add tests for wrong-stage and wrong-player inputs.
 
 The engine only needs to continue offering inputs to the waiting behavior; the behavior decides whether the input is relevant.
@@ -138,8 +145,8 @@ The engine only needs to continue offering inputs to the waiting behavior; the b
 - [x] Have the multi-stage behavior stage `PromptBlock`.
 - [x] Do not store prompt state in the battle state.
 - [x] Do not add a block handler for `PromptBlock` yet.
-- [ ] Add client prompt handling later.
-- [ ] Add UI prompt handlers later.
+- [x] Add client prompt handling through the session overlay manager.
+- [x] Add UI prompt controllers.
 
 The block is delivered through the normal block-batch path. Client behavior is intentionally deferred.
 
@@ -166,9 +173,9 @@ Card back rendering is Part 2.
 
 - [ ] Deck selection popup.
 - [ ] Card back rendering for decks, hidden cards, and opponent hands.
-- [ ] Spell target prompts.
-- [ ] General input prompt registry and prompt GUIs.
-- [ ] Multi-select prompts for complex spells.
+- [x] Spell target prompts.
+- [x] General prompt overlay manager and prompt GUIs.
+- [x] Multi-select prompts for complex spells.
 - [ ] Deck/graveyard/hand views and action buttons.
 
 ## Part 3 - Battle Polish (stub)
@@ -198,8 +205,8 @@ Part 1 manual verification:
 
 ## Next Action
 
-`PromptBlock` is now data-only and emitted by the multi-stage behavior. Next:
+`PromptBlock` is now handled through the session-level `OverlayManager`; battle UI is opened directly by `BattleInstance`. Next:
 
 1. Add the remaining multi-stage rejection tests.
 2. Finish spell validation and card back data.
-3. Defer client prompt handling until Part 2.
+3. Verify prompt cancellation and instance-switch cleanup manually.

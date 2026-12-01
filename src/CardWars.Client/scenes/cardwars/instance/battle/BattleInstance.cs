@@ -7,9 +7,14 @@ using CardWars.BattleEngine.State;
 using CardWars.BattleEngine.Vanilla.Entity;
 using CardWars.BattleEngine.Vanilla.Features;
 using CardWars.BattleEngine.Vanilla.Rules;
+using CardWars.BattleEngine.Vanilla.Block;
+using CardWars.Client.scenes.core.ui;
+using CardWars.Client.scripts.core.ui;
 using CardWars.Client.scenes.core.game_session;
 using CardWars.Client.scripts.cardwars.registry;
 using CardWars.Client.scenes.cardwars.ui.battle;
+using CardWars.Client.scenes.cardwars.ui.battle.battle_hud;
+using CardWars.Core.Data.Tags;
 using CardWars.Client.scripts.cardwars.systems;
 using CardWars.Client.scripts.core.packet;
 using CardWars.Core.Network.Packet;
@@ -26,13 +31,14 @@ public partial class BattleInstance : ClientInstance
 	public BattleViewRegistry? BattleView => Registry.Client?.GetExtension<BattleViewRegistry>();
 	public BattleClientRuntime? BattleRuntime => Registry.Client?.GetExtension<BattleClientRuntime>();
 
-	[Export] public Control? ButtonsOverlayNode;
-	[Export] public InspectionPanelManager? InspectionPanelManagerNode;
-	[Export] public HandManager? HandManagerNode;
-	[Export] public MouseControl? MouseControlNode;
 	[Export] public AttackController? AttackControllerNode;
 	[Export] public Node3D? PlayspaceNode;
 	[Export] public Camera? CameraNode;
+
+	public HandManager? HandManager { get; private set; }
+	public InspectionPanelManager? InspectionPanel { get; private set; }
+	public event Action? StateSynced;
+	private BattleGameOverOverlay? _gameOverOverlay;
 
 	public BattleAnimationHandler AnimationHandler = new();
 	public TargetHighlighter TargetHighlighter = new();
@@ -75,8 +81,31 @@ public partial class BattleInstance : ClientInstance
 	public override void _Ready()
 	{
 		if (BattleRuntime is { } runtime) ActionValidator = new(runtime.Engine);
-		if (HandManagerNode is not null) HandManagerNode.Setup(this);
-		if (AttackControllerNode is not null) AttackControllerNode.Setup(this);
+
+
+
+		HandManager = Context.Overlays.Open<HandManager>(new OverlayRequest(
+			OverlayScope.Instance,
+			OverlayKind.Hud,
+			SharedIds.UI.BattleHandManager,
+			SendInput: SendInput));
+
+		var mouseControl = Context.Overlays.Open<MouseControl>(new OverlayRequest(
+			OverlayScope.Instance,
+			OverlayKind.Hud,
+			SharedIds.UI.BattleMouseControl,
+			Parent: HandManager));
+		if (mouseControl is { } control) control.CameraNode = CameraNode;
+
+		InspectionPanel = Context.Overlays.Open<InspectionPanelManager>(new OverlayRequest(
+			OverlayScope.Instance,
+			OverlayKind.Hud,
+			SharedIds.UI.BattleInspectionPanelManager));
+
+		if (HandManager is not null)
+			HandManager.InspectionPanels = InspectionPanel;
+
+		if (AttackControllerNode is not null) AttackControllerNode.Setup(this, HandManager);
 		AnimationHandler.Completed += ReleasePendingNodes;
 	}
 
@@ -88,19 +117,16 @@ public partial class BattleInstance : ClientInstance
 	}
 
 	public void FocusOn(EntityId entityId)
-	{
-		if (MouseControlNode is null) return;
-		MouseControlNode.FocusOn(GetEntityNode<EntityNode3D>(entityId));
-	}
+		=> CameraNode?.SetTarget(GetEntityNode<EntityNode3D>(entityId));
 
 	private bool TryFocusOn(EntityId entityId)
 	{
-		if (MouseControlNode?.CameraNode is null) return false;
+		if (CameraNode is null) return false;
 
 		var node = GetEntityNode<EntityNode3D>(entityId);
 		if (node is null) return false;
 
-		MouseControlNode.FocusOn(node);
+		CameraNode.SetTarget(node);
 		return true;
 	}
 
@@ -131,6 +157,18 @@ public partial class BattleInstance : ClientInstance
 			BattleRuntime?.Engine.BlockHandlers.Execute(State, block);
 		}
 		SyncState();
+
+		foreach (var prompt in batch.Blocks.OfType<PromptBlock>())
+		{
+			var kind = Registry.Client?.PromptOverlays.Get(prompt.PromptType) ?? OverlayKind.Modal;
+			Context.Overlays.Open(new OverlayRequest(
+				OverlayScope.Instance,
+				kind,
+				prompt.PromptType,
+				Payload: prompt.Payload,
+				SendInput: SendInput));
+		}
+
 		// Play animation
 		var parsedAnimationId = ResourceId.Parse(batch.AnimationId);
 		if (!parsedAnimationId.IsEmpty)
@@ -148,7 +186,6 @@ public partial class BattleInstance : ClientInstance
 
 		// Handle Entity Clenup & Handling
 		BattleView.EntityViewHandlers.Execute(this, State);
-		HandManagerNode?.RefreshTargeting();
 		TargetHighlighter.Invalidate();
 
 		// Handle Layout
@@ -160,6 +197,7 @@ public partial class BattleInstance : ClientInstance
 		UpdateCamera();
 		UpdateGameOver();
 		AttackControllerNode?.OnStateSynced();
+		StateSynced?.Invoke();
 
 		// Update pt label TODO: Temp...
 		// GetNode<Label>("UI/ButtonsOverlay/MarginContainer/VBoxContainer/Label").Text = $"Pt: {State.Get<Player>(MyPlayerId)?.Pt ?? 0}";
@@ -167,17 +205,35 @@ public partial class BattleInstance : ClientInstance
 
 	private void UpdateGameOver()
 	{
-		// TODO: Temporary...
-		var overlayNode = GetNode<Control>("UI/Overlay");
-		var resultLabel = GetNode<Label>("UI/Overlay/MarginContainer/Panel/ResultLabel");
-		if (overlayNode is not null) overlayNode.Visible = State.Ext.GetOrCreate<CardWarsBattleState>().Outcome.IsGameOver;
-		if (resultLabel is null) return;
-
-		resultLabel.Text = State.Ext.GetOrCreate<CardWarsBattleState>().Outcome.IsGameOver
-			? State.Ext.GetOrCreate<CardWarsBattleState>().Outcome.IsDraw
+		var outcome = State.Ext.GetOrCreate<CardWarsBattleState>().Outcome;
+		var text = outcome.IsGameOver
+			? outcome.IsDraw
 				? "Draw"
-				: State.Ext.GetOrCreate<CardWarsBattleState>().Outcome.WinningTeam is { } team ? $"Team {team} Wins!" : "Game Over"
-			: "";
+				: outcome.WinningTeam is { } team ? $"Team {team} Wins!" : "Game Over"
+			: null;
+
+		if (text is null)
+		{
+			if (_gameOverOverlay is { } overlay)
+			{
+				Context.Overlays.Close(overlay);
+				_gameOverOverlay = null;
+			}
+			return;
+		}
+
+		if (_gameOverOverlay is null)
+		{
+			_gameOverOverlay = Context.Overlays.Open<BattleGameOverOverlay>(new OverlayRequest(
+				OverlayScope.Instance,
+				OverlayKind.Modal,
+				SharedIds.UI.BattleGameOver,
+				Payload: new CompoundTag().Set("text", text)));
+		}
+		else
+		{
+			_gameOverOverlay.SetText(text);
+		}
 	}
 
 	private void UpdateCamera()

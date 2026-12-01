@@ -1,6 +1,7 @@
 [gd_scene format=3 uid="uid://etn6nhsgs8ir"]
 
 [ext_resource type="FontVariation" uid="uid://dfurxb3bwptnm" path="res://assets/cardwars/font/rajdhani/rajdhani.tres" id="1_rajdhani"]
+[ext_resource type="Script" path="res://scenes/cardwars/ui/prompts/OptionPromptController.cs" id="3_controller"]
 [ext_resource type="FontVariation" uid="uid://c3rx16v67f23f" path="res://assets/cardwars/font/hedvig_letters_sans/hedvig_letters_sans.tres" id="2_hedvig"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_modal"]
@@ -48,6 +49,7 @@ border_width_bottom = 2
 border_color = Color(0.65, 0.85, 1, 0.95)
 
 [node name="OptionPrompt" type="Control" unique_id=1897678089]
+script = ExtResource("3_controller")
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0

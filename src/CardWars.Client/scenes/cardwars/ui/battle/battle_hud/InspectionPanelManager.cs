@@ -4,11 +4,12 @@ using CardWars.Client.scenes.core.game_session;
 using CardWars.Client.scripts.cardwars.registry;
 using CardWars.Core.Data.Tags;
 using CardWars.Core.Registry;
+using CardWars.Client.scenes.cardwars.instance.battle;
 using Godot;
 using System;
 using System.Collections.Generic;
 
-namespace CardWars.Client.scenes.cardwars.instance.battle;
+namespace CardWars.Client.scenes.cardwars.ui.battle.battle_hud;
 
 public partial class InspectionPanelManager : Control
 {

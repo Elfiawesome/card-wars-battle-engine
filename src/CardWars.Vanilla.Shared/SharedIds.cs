@@ -25,6 +25,10 @@ public static class SharedIds
 		public static readonly ResourceId StandardCardInspectionPanel = CardWarsIds.Vanilla("standard_card_inspection_panel");
 		public static readonly ResourceId LineArrow = CardWarsIds.Vanilla("line_arrow");
 		public static readonly ResourceId TargetHighlight = CardWarsIds.Vanilla("target_highlight");
+		public static readonly ResourceId BattleHandManager = CardWarsIds.Vanilla("battle_hand_manager");
+		public static readonly ResourceId BattleInspectionPanelManager = CardWarsIds.Vanilla("battle_inspection_panel_manager");
+		public static readonly ResourceId BattleMouseControl = CardWarsIds.Vanilla("battle_mouse_control");
+		public static readonly ResourceId BattleGameOver = CardWarsIds.Vanilla("battle_game_over");
 	}
 
 	// Battle Entity Objects

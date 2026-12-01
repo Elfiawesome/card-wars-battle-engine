@@ -5,6 +5,7 @@ using System.Linq;
 using System.Net.Sockets;
 using CardWars.BattleEngine;
 using CardWars.BattleEngine.registry;
+using CardWars.Client.scenes.core.ui;
 using CardWars.Client.scripts.core.content;
 using CardWars.Client.scripts.core.profile;
 using CardWars.Core.Network.Packet;
@@ -20,6 +21,7 @@ public sealed class SessionRuntime
 {
 	private readonly GameApplication _app;
 	private readonly Node _root;
+	private readonly OverlayManager _overlays;
 	private readonly string _username;
 	private readonly string _sessionName;
 	private readonly string _targetIpAddress;
@@ -35,6 +37,7 @@ public sealed class SessionRuntime
 	public SessionRuntime(
 		GameApplication app,
 		Node root,
+		OverlayManager overlays,
 		string username,
 		SessionMode mode,
 		string sessionName,
@@ -43,6 +46,7 @@ public sealed class SessionRuntime
 	{
 		_app = app;
 		_root = root;
+		_overlays = overlays;
 		_username = username;
 		_sessionName = sessionName;
 		Mode = mode;
@@ -112,6 +116,7 @@ public sealed class SessionRuntime
 
 		Client = new ClientRuntime(
 			_root,
+			_overlays,
 			Context,
 			_username,
 			profiles,

@@ -54,7 +54,11 @@ A list of patterns we use and NOT use
 - Avoid using string/number literals (aka magic numbers/strings) and store them in a single point. For example like what we did with SharedIds/CardWarsIds
 - Keep `CardWars.Client` as one Godot project. Client mods are DLL + PCK runtime contracts, not extra solution projects.
 - Start card behaviors in C# when needed, but keep them declarative so they can later become data-driven definitions.
-- Use `IOutput` for engine-to-player commands; prompts are outputs, not blocks.
+- Use data-only `PromptBlock`s for engine-to-client prompt requests; they do not mutate battle state.
+- Keep one session-level `OverlayManager` with instance/global scopes and HUD/modal/toast kinds.
+- Battle UI is opened as an instance HUD overlay; `BattleInstance` must not own individual UI scene exports.
+- Overlay layer containers are input-transparent; each overlay root owns its input behavior.
+- Overlay close uses a completion callback; animated overlays call it from `Tween.Finished` before the manager frees the view.
 - Cancellation is an `IInput` handled by `Resume`, not a separate channel.
 - Use generic entity-target inputs; each behavior validates the entity types it accepts.
 - Represent UI prompts as data-only `PromptBlock`s; do not store prompt state or route inputs through them.

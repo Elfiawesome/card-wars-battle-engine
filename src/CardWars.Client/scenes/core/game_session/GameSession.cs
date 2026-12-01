@@ -1,5 +1,6 @@
 using CardWars.Client.scripts.core.application;
 using CardWars.Client.scenes.core.global;
+using CardWars.Client.scenes.core.ui;
 using CardWars.Core.Storage;
 using CardWars.Vanilla.Shared;
 using Godot;
@@ -33,7 +34,10 @@ public partial class GameSession : Node
 		// Setup Logger Node (NOT ILogSink, tahts in app btw...)
 		_logSink = new GodotLogSink();
 		AddChild(_logSink);
-		
+
+		// Session overlay
+		var overlays = GetNode<OverlayManager>("OverlayManager");
+
 		var app = new GameApplication(provider, gamedataPath, CardWarsIds.DefaultNamespace, _logSink);
 
 		var mode = ConnectingUsername == "Elfiawesome"
@@ -43,6 +47,7 @@ public partial class GameSession : Node
 		// Set up session!!!
 		Session = app.CreateSession(
 			this,
+			overlays,
 			ConnectingUsername,
 			mode,
 			"session_1",
