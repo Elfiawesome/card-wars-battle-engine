@@ -3,7 +3,6 @@ using System;
 using CardWars.BattleEngine.Input;
 using CardWars.Client.scenes.core.game_session;
 using CardWars.Client.scenes.core.ui;
-using CardWars.Client.scripts.core;
 using CardWars.Core.Data.Tags;
 using CardWars.Core.Registry;
 using Godot;

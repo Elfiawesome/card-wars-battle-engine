@@ -4,7 +4,6 @@ using CardWars.Client.scripts.core;
 using CardWars.Client.scripts.cardwars.registry;
 using CardWars.Core.Data.Tags;
 using CardWars.Core.Registry;
-using CardWars.Client.scenes.cardwars.instance.battle;
 using Godot;
 using System;
 using System.Collections.Generic;

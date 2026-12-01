@@ -5,8 +5,6 @@ using System.Linq;
 using CardWars.Client.scenes.core.game_session;
 using CardWars.Client.scripts.core;
 using CardWars.Client.scripts.core.ui;
-using CardWars.Core.Data.Tags;
-using CardWars.Core.Logging;
 using Godot;
 
 namespace CardWars.Client.scenes.core.ui;

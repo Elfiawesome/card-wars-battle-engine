@@ -1,5 +1,3 @@
-using System;
-using System.Collections.Generic;
 using CardWars.BattleEngine.Behaviour;
 using CardWars.BattleEngine.Block;
 using CardWars.BattleEngine.Input;

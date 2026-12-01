@@ -3,7 +3,6 @@ using System.Collections.Generic;
 
 using CardWars.BattleEngine.Input;
 using CardWars.BattleEngine.State;
-using CardWars.BattleEngine.Vanilla.Entity;
 using CardWars.BattleEngine.Vanilla.Features;
 using CardWars.Client.scenes.cardwars.instance.battle;
 using CardWars.Client.scripts.core.ui;
