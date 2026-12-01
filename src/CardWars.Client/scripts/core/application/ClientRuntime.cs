@@ -98,7 +98,7 @@ public sealed class ClientRuntime
 
 		Instance = newInstance;
 		newInstance.Initialize(new ClientInstanceContext(
-			new ClientInstanceRegistry(Registry),
+			Registry,
 			playerId ?? Guid.Empty,
 			SendPacket,
 			Context.Logger,

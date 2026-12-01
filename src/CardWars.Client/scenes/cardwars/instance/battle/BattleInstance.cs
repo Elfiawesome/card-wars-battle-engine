@@ -28,8 +28,8 @@ namespace CardWars.Client.scenes.cardwars.instance.battle;
 
 public partial class BattleInstance : ClientInstance
 {
-	public BattleViewRegistry? BattleView => Registry.Client?.GetExtension<BattleViewRegistry>();
-	public BattleClientRuntime? BattleRuntime => Registry.Client?.GetExtension<BattleClientRuntime>();
+	public BattleViewRegistry? BattleView => Registry.GetExtension<BattleViewRegistry>();
+	public BattleClientRuntime? BattleRuntime => Registry.GetExtension<BattleClientRuntime>();
 
 	[Export] public AttackController? AttackControllerNode;
 	[Export] public Node3D? PlayspaceNode;
@@ -160,7 +160,7 @@ public partial class BattleInstance : ClientInstance
 
 		foreach (var prompt in batch.Blocks.OfType<PromptBlock>())
 		{
-			var kind = Registry.Client?.PromptOverlays.Get(prompt.PromptType) ?? OverlayKind.Modal;
+			var kind = Registry.PromptOverlays.Get(prompt.PromptType);
 			Context.Overlays.Open(new OverlayRequest(
 				OverlayScope.Instance,
 				kind,
@@ -358,7 +358,7 @@ public partial class EntityNode3D : Node3D
 
 		if (_targetHighlight is null)
 		{
-			_targetHighlight = BattleInstance?.Registry.Client?.UserInterface.Instantiate<TargetHighlight>(SharedIds.UI.TargetHighlight);
+			_targetHighlight = BattleInstance?.Registry.UserInterface.Instantiate<TargetHighlight>(SharedIds.UI.TargetHighlight);
 			if (_targetHighlight is null) return;
 
 			AddChild(_targetHighlight);

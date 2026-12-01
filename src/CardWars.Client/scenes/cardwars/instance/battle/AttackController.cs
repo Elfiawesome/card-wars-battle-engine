@@ -246,7 +246,7 @@ public partial class AttackController : Node
 	{
 		if (ArrowParent is not { } parent) return;
 		if (BattleInstance is null) return;
-		if (BattleInstance.Registry.Client?.UserInterface.Instantiate<LineArrow>(SharedIds.UI.LineArrow) is not { } arrow) return;
+		if (BattleInstance.Registry.UserInterface.Instantiate<LineArrow>(SharedIds.UI.LineArrow) is not { } arrow) return;
 
 		parent.AddChild(arrow);
 		_arrows[attackerId] = arrow;

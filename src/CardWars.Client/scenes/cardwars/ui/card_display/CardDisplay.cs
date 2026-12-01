@@ -1,4 +1,4 @@
-using CardWars.Client.scenes.core.game_session;
+using CardWars.Client.scripts.core;
 using CardWars.Core.Data.Tags;
 using Godot;
 
@@ -11,6 +11,6 @@ public abstract partial class CardDisplay : Control
 
 	public Tween? currentAnimationTween;
 
-	public virtual void SetData(CompoundTag data, ClientInstanceRegistry registry) { }
+	public virtual void SetData(CompoundTag data, ClientRegistry registry) { }
 	public virtual void SetDisplay(DisplayType displayType) { }
 }

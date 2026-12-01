@@ -59,7 +59,7 @@ public sealed class OverlayContext(
 	public OverlayManager Host { get; } = host;
 	public Control View { get; } = view;
 	public ClientInstance Instance { get; } = instance;
-	public ClientRegistry Registry => Instance.Registry.Client ?? throw new InvalidOperationException("Client registry is not available.");
+	public ClientRegistry Registry => Instance.Registry;
 	public Logger Logger => Instance.Logger;
 
 	// Shorthand
