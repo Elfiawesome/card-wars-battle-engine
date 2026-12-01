@@ -18,18 +18,16 @@ using CardWars.Vanilla.Shared;
 using CardWars.Vanilla.Shared.Packet;
 using Godot;
 using CardWars.BattleEngine.Vanilla.State;
-using CardWars.BattleEngine.Vanilla.Block;
 
 namespace CardWars.Client.scenes.cardwars.instance.battle;
 
 public partial class BattleInstance : ClientInstance
 {
-	public BattleViewRegistry? BattleView => Registry.GetExtension<BattleViewRegistry>();
-	public BattleClientRuntime? BattleRuntime => Registry.GetExtension<BattleClientRuntime>();
+	public BattleViewRegistry? BattleView => Registry.Client?.GetExtension<BattleViewRegistry>();
+	public BattleClientRuntime? BattleRuntime => Registry.Client?.GetExtension<BattleClientRuntime>();
 
 	[Export] public Control? ButtonsOverlayNode;
 	[Export] public InspectionPanelManager? InspectionPanelManagerNode;
-	[Export] public OverlayManager? OverlayManagerNode;
 	[Export] public HandManager? HandManagerNode;
 	[Export] public MouseControl? MouseControlNode;
 	[Export] public AttackController? AttackControllerNode;
@@ -131,7 +129,6 @@ public partial class BattleInstance : ClientInstance
 		foreach (var block in batch.Blocks)
 		{
 			BattleRuntime?.Engine.BlockHandlers.Execute(State, block);
-			if (block is PromptBlock promptBlock) OverlayManagerNode?.AddOverlay(promptBlock.PromptType, promptBlock.Payload, Registry);
 		}
 		SyncState();
 		// Play animation
@@ -163,24 +160,24 @@ public partial class BattleInstance : ClientInstance
 		UpdateCamera();
 		UpdateGameOver();
 		AttackControllerNode?.OnStateSynced();
+
+		// Update pt label TODO: Temp...
+		// GetNode<Label>("UI/ButtonsOverlay/MarginContainer/VBoxContainer/Label").Text = $"Pt: {State.Get<Player>(MyPlayerId)?.Pt ?? 0}";
 	}
 
 	private void UpdateGameOver()
 	{
-		// OverlayManagerNode?.AddOverlay("", new(), Registry);
-
 		// TODO: Temporary...
-		// var overlayNode = GetNode<Control>("UI/Overlay");
-		// var resultLabel = GetNode<Label>("UI/Overlay/MarginContainer/Panel/ResultLabel");
-		// if (overlayNode is not null) overlayNode.Visible = State.Ext.GetOrCreate<CardWarsBattleState>().Outcome.IsGameOver;
-		// if (resultLabel is null) return;
+		var overlayNode = GetNode<Control>("UI/Overlay");
+		var resultLabel = GetNode<Label>("UI/Overlay/MarginContainer/Panel/ResultLabel");
+		if (overlayNode is not null) overlayNode.Visible = State.Ext.GetOrCreate<CardWarsBattleState>().Outcome.IsGameOver;
+		if (resultLabel is null) return;
 
-
-		// resultLabel.Text = State.Ext.GetOrCreate<CardWarsBattleState>().Outcome.IsGameOver
-		// 	? State.Ext.GetOrCreate<CardWarsBattleState>().Outcome.IsDraw
-		// 		? "Draw"
-		// 		: State.Ext.GetOrCreate<CardWarsBattleState>().Outcome.WinningTeam is { } team ? $"Team {team} Wins!" : "Game Over"
-		// 	: "";
+		resultLabel.Text = State.Ext.GetOrCreate<CardWarsBattleState>().Outcome.IsGameOver
+			? State.Ext.GetOrCreate<CardWarsBattleState>().Outcome.IsDraw
+				? "Draw"
+				: State.Ext.GetOrCreate<CardWarsBattleState>().Outcome.WinningTeam is { } team ? $"Team {team} Wins!" : "Game Over"
+			: "";
 	}
 
 	private void UpdateCamera()
@@ -305,7 +302,7 @@ public partial class EntityNode3D : Node3D
 
 		if (_targetHighlight is null)
 		{
-			_targetHighlight = BattleInstance?.Registry.UserInterface.Instantiate<TargetHighlight>(SharedIds.UI.TargetHighlight);
+			_targetHighlight = BattleInstance?.Registry.Client?.UserInterface.Instantiate<TargetHighlight>(SharedIds.UI.TargetHighlight);
 			if (_targetHighlight is null) return;
 
 			AddChild(_targetHighlight);

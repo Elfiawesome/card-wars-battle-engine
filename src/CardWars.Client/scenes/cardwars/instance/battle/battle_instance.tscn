@@ -7,7 +7,6 @@
 [ext_resource type="Script" uid="uid://dcvfjhtw2ibf2" path="res://scenes/cardwars/instance/battle/InspectionPanelManager.cs" id="5_1aoxh"]
 [ext_resource type="Script" uid="uid://d0bhmtleyro4k" path="res://scenes/cardwars/instance/battle/Camera.cs" id="5_4jex4"]
 [ext_resource type="Script" uid="uid://cevyuc4l4qfr3" path="res://scenes/cardwars/instance/battle/AttackController.cs" id="6_attack"]
-[ext_resource type="Script" uid="uid://bt36hwc0kvvj8" path="res://scenes/cardwars/instance/battle/OverlayManager.cs" id="8_afhs5"]
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_4jex4"]
 albedo_texture = ExtResource("4_3esg4")
@@ -16,11 +15,10 @@ albedo_texture = ExtResource("4_3esg4")
 material = SubResource("StandardMaterial3D_4jex4")
 size = Vector2(32, 32)
 
-[node name="BattleScene" type="Node" unique_id=587125568 node_paths=PackedStringArray("ButtonsOverlayNode", "InspectionPanelManagerNode", "OverlayManagerNode", "HandManagerNode", "MouseControlNode", "AttackControllerNode", "PlayspaceNode", "CameraNode")]
+[node name="BattleScene" type="Node" unique_id=587125568 node_paths=PackedStringArray("ButtonsOverlayNode", "InspectionPanelManagerNode", "HandManagerNode", "MouseControlNode", "AttackControllerNode", "PlayspaceNode", "CameraNode")]
 script = ExtResource("1_kka0g")
 ButtonsOverlayNode = NodePath("UI/ButtonsOverlay")
 InspectionPanelManagerNode = NodePath("UI/InspectionPanelManager")
-OverlayManagerNode = NodePath("UI/OverlayManager")
 HandManagerNode = NodePath("UI/ButtonsOverlay/HandManager")
 MouseControlNode = NodePath("UI/ButtonsOverlay/HandManager/MouseControl")
 AttackControllerNode = NodePath("AttackController")
@@ -104,12 +102,40 @@ offset_right = 40.0
 offset_bottom = 40.0
 mouse_filter = 2
 
-[node name="OverlayManager" type="Control" parent="UI" unique_id=1932084273]
+[node name="Overlay" type="Control" parent="UI" unique_id=1144512325]
+visible = false
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-mouse_filter = 2
-script = ExtResource("8_afhs5")
+mouse_filter = 1
+
+[node name="MarginContainer" type="MarginContainer" parent="UI/Overlay" unique_id=318543908]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 15
+theme_override_constants/margin_top = 15
+theme_override_constants/margin_right = 15
+theme_override_constants/margin_bottom = 15
+
+[node name="Panel" type="Panel" parent="UI/Overlay/MarginContainer" unique_id=1553497442]
+layout_mode = 2
+mouse_filter = 1
+
+[node name="ResultLabel" type="Label" parent="UI/Overlay/MarginContainer/Panel" unique_id=1123871836]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_font_sizes/font_size = 96
+text = "Game Over"
+horizontal_alignment = 1
+vertical_alignment = 1

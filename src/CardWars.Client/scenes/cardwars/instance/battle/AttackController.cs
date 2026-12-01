@@ -242,7 +242,7 @@ public partial class AttackController : Node
 	private void CreateArrow(EntityId attackerId)
 	{
 		if (BattleInstance?.HandManagerNode is not { } parent) return;
-		if (BattleInstance.Registry.UserInterface.Instantiate<LineArrow>(SharedIds.UI.LineArrow) is not { } arrow) return;
+		if (BattleInstance.Registry.Client?.UserInterface.Instantiate<LineArrow>(SharedIds.UI.LineArrow) is not { } arrow) return;
 
 		parent.AddChild(arrow);
 		_arrows[attackerId] = arrow;

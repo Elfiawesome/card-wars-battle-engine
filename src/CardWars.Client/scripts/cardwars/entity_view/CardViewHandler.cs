@@ -56,7 +56,7 @@ public class CardViewHandler : IEntityViewHandler<GenericCard>
 			var displayId = battleView.DefaultCardDisplay;
 			if (node.DisplayId != displayId || node.Display is null)
 			{
-				var display = instance.Registry.UserInterface.Instantiate<CardDisplay>(displayId);
+				var display = instance.Registry.Client?.UserInterface.Instantiate<CardDisplay>(displayId);
 				if (display is not null) node.SetCardDisplay(displayId, display);
 			}
 			node.SetCard(card, instance.Registry);

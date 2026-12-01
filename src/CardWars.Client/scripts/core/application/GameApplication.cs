@@ -2,7 +2,6 @@ using Logger = CardWars.Core.Logging.Logger;
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using CardWars.Client.scenes.core.ui;
 using CardWars.Core.Data;
 using CardWars.Core.Logging;
 using CardWars.Core.Storage;
@@ -33,13 +32,12 @@ public sealed class GameApplication
 
 	public SessionRuntime CreateSession(
 		Node root,
-		ClientUiHost ui,
 		string username,
 		SessionMode mode,
 		string sessionName,
 		string targetIpAddress,
 		int targetPort)
-		=> new(this, root, ui, username, mode, sessionName, targetIpAddress, targetPort);
+		=> new(this, root, username, mode, sessionName, targetIpAddress, targetPort);
 
 	public IEnumerable<TMod> CreateModEntries<TMod>()
 		where TMod : class, IModEntry

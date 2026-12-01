@@ -1,12 +1,10 @@
 using System;
 using System.Collections.Generic;
 using CardWars.Client.scenes.core.game_session;
-using CardWars.Client.scenes.core.ui;
 using CardWars.Client.scripts.cardwars.registry;
 using CardWars.Client.scripts.core.content;
 using CardWars.Client.scripts.core.packet;
 using CardWars.Client.scripts.core.profile;
-using CardWars.Client.scripts.core.ui;
 using CardWars.Core.Network.Packet;
 using CardWars.Core.Network.Transport;
 using CardWars.Vanilla.Shared;
@@ -14,7 +12,7 @@ using Godot;
 
 namespace CardWars.Client.scripts.core.application;
 
-public sealed class ClientRuntime : IClientOverlayOwner
+public sealed class ClientRuntime
 {
 	private readonly Node _root;
 	private readonly IReadOnlyList<IClientMod> _mods;
@@ -23,7 +21,6 @@ public sealed class ClientRuntime : IClientOverlayOwner
 
 	public ClientRuntime(
 		Node root,
-		ClientUiHost ui,
 		SessionContext context,
 		string connectingUsername,
 		ClientProfileStore profiles,
@@ -39,13 +36,10 @@ public sealed class ClientRuntime : IClientOverlayOwner
 
 		Registry = new ClientRegistry();
 		Registry.RegisterExtension(new BattleClientRuntime(Context.BattleRegistry));
-		Ui = ui;
-		Ui.Initialize(Registry, Context.Logger);
 	}
 
 	public SessionContext Context { get; }
 	public ClientRegistry Registry { get; }
-	public ClientUiHost Ui { get; }
 	public ClientProfileStore Profiles { get; }
 	public string ConnectingUsername { get; }
 	public PlayerProfile? ActiveProfile { get; private set; }
@@ -90,22 +84,15 @@ public sealed class ClientRuntime : IClientOverlayOwner
 	public void SwitchInstance(ClientInstance newInstance, Guid? playerId)
 	{
 		if (Instance is { } oldInstance)
-		{
-			Ui.CloseOwnedBy(oldInstance);
-			oldInstance.OnExit();
 			_root.RemoveChild(oldInstance);
-			oldInstance.QueueFree();
-		}
 
 		Instance = newInstance;
 		newInstance.Initialize(new ClientInstanceContext(
-			Registry,
+			new ClientInstanceRegistry(Registry),
 			playerId ?? Guid.Empty,
 			SendPacket,
-			Context.Logger,
-			Ui));
+			Context.Logger));
 		_root.AddChild(newInstance);
-		newInstance.OnEnter();
 	}
 
 	public void SendPacket(IPacket packet) => Connection?.Send(packet);
@@ -120,7 +107,6 @@ public sealed class ClientRuntime : IClientOverlayOwner
 
 	public void Stop()
 	{
-		Ui.CloseAll();
 		Connection?.Disconnect();
 		Connection = null;
 		_started = false;
