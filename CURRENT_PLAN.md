@@ -46,6 +46,7 @@ Do not work on skins, PCK skin selection, world progression, or battle prettific
 - [x] Battle UI is opened directly by `BattleInstance`; hand/inspection are appended instance HUD overlays.
 - [x] Entity-target, card-selection, and option prompt scenes have controllers.
 - [x] Overlay controllers support typed instance access and callback-based close.
+- [x] `HandManager` split into presentation-only card selection/targeting and `CardPlayController` input handling.
 - [ ] Deck UI and card backs.
 
 ## Spell Model

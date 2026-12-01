@@ -57,6 +57,7 @@ A list of patterns we use and NOT use
 - Use data-only `PromptBlock`s for engine-to-client prompt requests; they do not mutate battle state.
 - Keep one session-level `OverlayManager` with instance/global scopes and HUD/modal/toast kinds.
 - Battle UI is opened as an instance HUD overlay; `BattleInstance` must not own individual UI scene exports.
+- `HandManager` is presentation-only: callers supply the selected card and its valid targets. Card play/target input lives in a separate controller.
 - Overlay layer containers are input-transparent; each overlay root owns its input behavior.
 - Overlay close uses a completion callback; animated overlays call it from `Tween.Finished` before the manager frees the view.
 - Cancellation is an `IInput` handled by `Resume`, not a separate channel.

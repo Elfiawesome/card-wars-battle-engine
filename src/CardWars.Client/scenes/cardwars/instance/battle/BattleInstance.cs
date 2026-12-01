@@ -31,6 +31,7 @@ public partial class BattleInstance : ClientInstance
 	public BattleClientRuntime? BattleRuntime => Registry.GetExtension<BattleClientRuntime>();
 
 	[Export] public AttackController? AttackControllerNode;
+	[Export] public CardPlayController? CardPlayController;
 	[Export] public Node3D? PlayspaceNode;
 	[Export] public Camera? CameraNode;
 
@@ -105,6 +106,7 @@ public partial class BattleInstance : ClientInstance
 			HandManager.InspectionPanels = InspectionPanel;
 
 		if (AttackControllerNode is not null) AttackControllerNode.Setup(this, HandManager);
+		if (CardPlayController is not null) CardPlayController.Setup(this, HandManager);
 		AnimationHandler.Completed += ReleasePendingNodes;
 	}
 

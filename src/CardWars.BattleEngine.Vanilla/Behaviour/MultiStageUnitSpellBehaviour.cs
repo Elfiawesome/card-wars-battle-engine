@@ -87,6 +87,7 @@ public class MultiStageUnitSpellBehaviour : Behaviour<UseCardRequestEvent>
 		var prompt = new PromptBlock(
 			SharedIds.Prompts.EntityTarget,
 			new CompoundTag()
+				.Set("card_id", new GuidTag(_cardId.Value))
 				.Set("stage", new IntTag(_stage))
 				.Set("count", new IntTag(_stage == 0 ? 2 : 1))
 				.Set("candidates", BuildCandidates(context.State, _stage == 0)));

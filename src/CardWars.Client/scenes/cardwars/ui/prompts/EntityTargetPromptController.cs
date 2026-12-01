@@ -20,6 +20,7 @@ public partial class EntityTargetPromptController : Control, IOverlayController
 	private BattleInstance? _battle;
 	private int _required = 1;
 	private bool _closed;
+	private bool _submitted;
 
 	public override void _Ready()
 	{
@@ -31,6 +32,13 @@ public partial class EntityTargetPromptController : Control, IOverlayController
 		_context = context;
 		_battle = context.Instance as BattleInstance;
 		if (_battle is null)
+		{
+			context.Host.Close(context.View);
+			return;
+		}
+
+		var cardId = new EntityId(context.Payload.GetGuid("card_id"));
+		if (cardId.IsNone || _battle.HandManager is not { } hand)
 		{
 			context.Host.Close(context.View);
 			return;
@@ -55,8 +63,13 @@ public partial class EntityTargetPromptController : Control, IOverlayController
 			stage == 0 ? "Choose allied units on the battlefield." : "Choose an enemy unit on the battlefield.");
 		UpdateCount();
 
+		if (!hand.SelectCard(cardId, _candidates, exclusive: true))
+		{
+			context.Host.Close(context.View);
+			return;
+		}
+
 		_battle.OnHovered3DTargetClicked += OnTargetClicked;
-		_battle.TargetHighlighter.Set(this, _candidates);
 	}
 
 	public void Close(Action onClosed)
@@ -67,7 +80,7 @@ public partial class EntityTargetPromptController : Control, IOverlayController
 		if (_battle is not null)
 		{
 			_battle.OnHovered3DTargetClicked -= OnTargetClicked;
-			_battle.TargetHighlighter.Clear(this);
+			if (!_submitted) _battle.HandManager?.ClearSelection();
 		}
 
 		_context = null;
@@ -93,6 +106,7 @@ public partial class EntityTargetPromptController : Control, IOverlayController
 	{
 		if (_closed) return;
 
+		_submitted = true;
 		_context?.SendInput?.Invoke(new SelectEntityTargetInput([.. _selected]));
 		Finish();
 	}

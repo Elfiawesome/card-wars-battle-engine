@@ -3,6 +3,7 @@
 [ext_resource type="Script" uid="uid://bpemhsxwfw37p" path="res://scenes/cardwars/instance/battle/BattleInstance.cs" id="1_kka0g"]
 [ext_resource type="Texture2D" uid="uid://c2n6a1kcehf1m" path="res://assets/cardwars/texture/ui/wood_texture.jpg" id="4_3esg4"]
 [ext_resource type="Script" uid="uid://d0bhmtleyro4k" path="res://scenes/cardwars/instance/battle/Camera.cs" id="5_4jex4"]
+[ext_resource type="Script" uid="uid://bb7xira6gs42o" path="res://scenes/cardwars/instance/battle/CardPlayController.cs" id="5_ld2gd"]
 [ext_resource type="Script" uid="uid://cevyuc4l4qfr3" path="res://scenes/cardwars/instance/battle/AttackController.cs" id="6_attack"]
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_4jex4"]
@@ -12,9 +13,10 @@ albedo_texture = ExtResource("4_3esg4")
 material = SubResource("StandardMaterial3D_4jex4")
 size = Vector2(32, 32)
 
-[node name="BattleScene" type="Node" unique_id=587125568 node_paths=PackedStringArray("AttackControllerNode", "PlayspaceNode", "CameraNode")]
+[node name="BattleScene" type="Node" unique_id=587125568 node_paths=PackedStringArray("AttackControllerNode", "CardPlayController", "PlayspaceNode", "CameraNode")]
 script = ExtResource("1_kka0g")
 AttackControllerNode = NodePath("AttackController")
+CardPlayController = NodePath("CardPlayController")
 PlayspaceNode = NodePath("Playspace")
 CameraNode = NodePath("Camera")
 
@@ -39,3 +41,6 @@ script = ExtResource("5_4jex4")
 
 [node name="AttackController" type="Node" parent="." unique_id=268114820]
 script = ExtResource("6_attack")
+
+[node name="CardPlayController" type="Node" parent="." unique_id=1276724388]
+script = ExtResource("5_ld2gd")
