@@ -1,32 +1,66 @@
 [gd_scene format=3 uid="uid://c7jdputr6a7tf"]
 
 [ext_resource type="Texture2D" uid="uid://dqm32ts2sr0jf" path="res://assets/cardwars/texture/ui/border.svg" id="1_5phjm"]
+[ext_resource type="Script" uid="uid://dggaxpg4rnwug" path="res://scenes/cardwars/ui/card_display/standard/standard_card_back.gd" id="1_wvswd"]
+[ext_resource type="Shader" uid="uid://barudjfba1sse" path="res://assets/cardwars/shader/blur.gdshader" id="2_cxul3"]
 [ext_resource type="FontVariation" uid="uid://dfurxb3bwptnm" path="res://assets/cardwars/font/rajdhani/rajdhani.tres" id="2_wvswd"]
 
-[node name="Control" type="Control" unique_id=380875413]
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_wvswd"]
+shader = ExtResource("2_cxul3")
+shader_parameter/blur_amount = 0.0
+shader_parameter/saturation = 1.6
+shader_parameter/tint = Color(1, 1, 1, 0.34117648)
+
+[node name="Control" type="Control" unique_id=1721722595]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_right = 256.0
-offset_bottom = 1320.0
 grow_horizontal = 2
 grow_vertical = 2
+script = ExtResource("1_wvswd")
 
-[node name="Border" type="NinePatchRect" parent="." unique_id=359474682]
+[node name="SubViewport" type="SubViewport" parent="." unique_id=67312568]
+size = Vector2i(1368, 1928)
+render_target_update_mode = 4
+
+[node name="Control" type="Control" parent="SubViewport" unique_id=380875413]
+clip_contents = true
+layout_mode = 3
+anchors_preset = 0
+offset_right = 1368.0
+offset_bottom = 1928.0
+
+[node name="VBoxContainer" type="VBoxContainer" parent="SubViewport/Control" unique_id=137826287]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-texture = ExtResource("1_5phjm")
-patch_margin_left = 130
-patch_margin_top = 130
-patch_margin_right = 130
-patch_margin_bottom = 130
+theme_override_constants/separation = 0
 
-[node name="MarginContainer" type="MarginContainer" parent="." unique_id=1319203191]
+[node name="Top" type="ColorRect" parent="SubViewport/Control/VBoxContainer" unique_id=1920357071]
+layout_mode = 2
+size_flags_vertical = 3
+color = Color(0.16078432, 0.4745098, 1, 1)
+
+[node name="Bot" type="ColorRect" parent="SubViewport/Control/VBoxContainer" unique_id=1914805506]
+visible = false
+layout_mode = 2
+size_flags_vertical = 3
+color = Color(0.16078432, 0.4745098, 1, 1)
+
+[node name="Bot" type="ColorRect" parent="SubViewport/Control" unique_id=1669141113]
+layout_mode = 0
+offset_left = -253.99997
+offset_top = 1232.0
+offset_right = 1699.0
+offset_bottom = 2817.1895
+rotation = -0.2617994
+color = Color(0.10290195, 0.30368626, 0.64, 1)
+
+[node name="MarginContainer" type="MarginContainer" parent="SubViewport/Control" unique_id=1319203191]
 layout_mode = 1
 anchors_preset = 8
 anchor_left = 0.5
@@ -40,19 +74,31 @@ offset_bottom = 122.5
 grow_horizontal = 2
 grow_vertical = 2
 
-[node name="VBoxContainer" type="VBoxContainer" parent="MarginContainer" unique_id=2082109471]
+[node name="ColorRect" type="ColorRect" parent="SubViewport/Control/MarginContainer" unique_id=624902843]
+visible = false
+material = SubResource("ShaderMaterial_wvswd")
 layout_mode = 2
 
-[node name="Title" type="Label" parent="MarginContainer/VBoxContainer" unique_id=1784878909]
+[node name="MarginContainer" type="MarginContainer" parent="SubViewport/Control/MarginContainer" unique_id=1196436975]
+layout_mode = 2
+theme_override_constants/margin_left = 50
+theme_override_constants/margin_top = 15
+theme_override_constants/margin_right = 50
+theme_override_constants/margin_bottom = 15
+
+[node name="VBoxContainer" type="VBoxContainer" parent="SubViewport/Control/MarginContainer/MarginContainer" unique_id=2082109471]
+layout_mode = 2
+
+[node name="Title" type="Label" parent="SubViewport/Control/MarginContainer/MarginContainer/VBoxContainer" unique_id=1784878909]
 layout_mode = 2
 size_flags_horizontal = 4
 theme_override_fonts/font = ExtResource("2_wvswd")
 theme_override_font_sizes/font_size = 192
-text = "UNITS"
+text = "UNIT"
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="SubTitle" type="Label" parent="MarginContainer/VBoxContainer" unique_id=1559573212]
+[node name="SubTitle" type="Label" parent="SubViewport/Control/MarginContainer/MarginContainer/VBoxContainer" unique_id=1559573212]
 layout_mode = 2
 size_flags_horizontal = 4
 theme_override_fonts/font = ExtResource("2_wvswd")
@@ -60,3 +106,16 @@ theme_override_font_sizes/font_size = 48
 text = "CARD WARS"
 horizontal_alignment = 1
 vertical_alignment = 1
+
+[node name="Border" type="NinePatchRect" parent="SubViewport/Control" unique_id=359474682]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+texture = ExtResource("1_5phjm")
+patch_margin_left = 130
+patch_margin_top = 130
+patch_margin_right = 130
+patch_margin_bottom = 130
