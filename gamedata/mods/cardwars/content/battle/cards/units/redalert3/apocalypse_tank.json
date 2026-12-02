@@ -6,6 +6,7 @@
 	"atk": 3,
 	"sp_atks": [],
 	"textures": {
+		"back": "cardwars:texture/cards/card_backs/unit",
 		"main": "cardwars:texture/cards/units/redalert3/apocalypse_tank",
 		"background": "cardwars:texture/cards/worlds/redalert3"
 	},

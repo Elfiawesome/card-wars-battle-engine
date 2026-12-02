@@ -10,6 +10,7 @@
 		}
 	],
 	"textures": {
+		"back": "cardwars:texture/cards/card_backs/unit",
 		"main": "cardwars:texture/cards/units/southpark/fastpass",
 		"background": "cardwars:texture/cards/units/southpark/fastpass_bg"
 	},

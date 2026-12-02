@@ -3,6 +3,7 @@
 	"pt": 1,
 	"heal": 20,
 	"textures": {
+		"back": "cardwars:texture/cards/card_backs/spell",
 		"main": "cardwars:texture/icon/abilities/active",
 		"background": "cardwars:texture/cards/heroes/universal"
 	},

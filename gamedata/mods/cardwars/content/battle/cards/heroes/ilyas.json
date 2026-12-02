@@ -1,4 +1,7 @@
 {
 	"name": "Ilyas",
-	"hrt": 10
+	"hrt": 10,
+	"textures": {
+		"back": "cardwars:texture/cards/card_backs/hero"
+	}
 }

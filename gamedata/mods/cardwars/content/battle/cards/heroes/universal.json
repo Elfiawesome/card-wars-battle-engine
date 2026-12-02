@@ -2,6 +2,7 @@
 	"name": "Universal",
 	"hrt": 10,
 	"textures": {
+		"back": "cardwars:texture/cards/card_backs/hero",
 		"main": "cardwars:texture/cards/heroes/universal"
 	}
 }

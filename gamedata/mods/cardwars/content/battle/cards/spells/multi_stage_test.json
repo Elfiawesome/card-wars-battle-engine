@@ -2,6 +2,7 @@
 	"name": "Multi-Stage Test",
 	"pt": 0,
 	"textures": {
+		"back": "cardwars:texture/cards/card_backs/spell",
 		"main": "cardwars:texture/icon/abilities/attack",
 		"background": "cardwars:texture/cards/heroes/universal"
 	},

@@ -18,7 +18,7 @@ Do not work on skins, PCK skin selection, world progression, or battle prettific
 - Card backs are per card via `textures.back`.
 - A deck displays the most common card back among its cards.
 - Deck back ties resolve by first card in deck order.
-- Empty decks fall back to the default card back.
+- Every card must define its own `textures.back`; there is no default back fallback.
 - The engine stays on two core channels: player input into the engine, and authoritative blocks out of the engine.
 - Do not add request IDs or extra core routing for player choices.
 - A `PromptBlock` is a client-facing data block. It carries the prompt type and payload; the target player is set by `StageBlock(..., playerId)`.
@@ -47,7 +47,7 @@ Do not work on skins, PCK skin selection, world progression, or battle prettific
 - [x] Entity-target, card-selection, and option prompt scenes have controllers.
 - [x] Overlay controllers support typed instance access and callback-based close.
 - [x] `HandManager` split into presentation-only card selection/targeting and `CardPlayController` input handling.
-- [ ] Deck UI and card backs.
+- [ ] Deck UI and deck-back resolution.
 
 ## Spell Model
 
@@ -153,12 +153,11 @@ The block is delivered through the normal block-batch path. Client behavior is i
 
 ### 6. Card backs data
 
-- [ ] Add `textures.back` to card definitions.
-- [ ] Add a default card back resource ID for cards without a back.
-- [ ] Add the default card back asset under the client `assets` folder.
-- [ ] Expose the back texture through card data and deck data.
+- [x] Add `textures.back` to all card definitions.
+- [x] Use per-card-type backs: `hero`, `spell`, and `unit`.
+- [x] Expose the back texture through `GenericCard.BackTexture`.
 - [ ] Resolve a deck back from the most common card back; ties use first card order.
-- [ ] Add validation for missing backs.
+- [x] Add validation for missing backs.
 
 Card back rendering is Part 2.
 
@@ -209,5 +208,5 @@ Part 1 manual verification:
 `PromptBlock` is now handled through the session-level `OverlayManager`; battle UI is opened directly by `BattleInstance`. Next:
 
 1. Add the remaining multi-stage rejection tests.
-2. Finish spell validation and card back data.
+2. Resolve deck backs from card backs.
 3. Verify prompt cancellation and instance-switch cleanup manually.

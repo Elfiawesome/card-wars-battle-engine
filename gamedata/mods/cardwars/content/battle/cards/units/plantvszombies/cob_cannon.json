@@ -10,6 +10,7 @@
 		}
 	],
 	"textures": {
+		"back": "cardwars:texture/cards/card_backs/unit",
 		"main": "cardwars:texture/cards/units/plantvszombies/cob_cannon",
 		"background": "cardwars:texture/cards/worlds/plantvszombies"
 	},
