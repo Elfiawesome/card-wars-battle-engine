@@ -13,4 +13,5 @@ public abstract partial class CardDisplay : Control
 
 	public virtual void SetData(CompoundTag data, ClientRegistry registry) { }
 	public virtual void SetDisplay(DisplayType displayType) { }
+	public virtual void FlipCard(bool showBack) { }
 }

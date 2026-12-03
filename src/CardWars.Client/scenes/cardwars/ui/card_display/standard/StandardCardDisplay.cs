@@ -9,8 +9,15 @@ namespace CardWars.Client.scenes.cardwars.ui.card_display.standard;
 
 public partial class StandardCardDisplay : CardDisplay
 {
+	// Overall
+	[Export] Control? FrontContainer;
+
+	// Textures
 	[Export] TextureRect? BackgroundArt;
 	[Export] TextureRect? MainArt;
+	[Export] TextureRect? BackArt;
+	
+	// Top Header
 	[Export] Control? PtContainer;
 	[Export] Label? PtLabel;
 	[Export] Control? HrtContainer;
@@ -18,9 +25,13 @@ public partial class StandardCardDisplay : CardDisplay
 	[Export] Label? NameLabel;
 	[Export] Label? WorldLabel;
 	[Export] Label? CardTypeLabel;
-	[Export] VBoxContainer? SideStatsContainer;
 	[Export] TextureRect? BtmDivStarTexture;
 	[Export] TextureRect? BtmDivGradTexture;
+	
+	// SP ATK & Other sidebar stats
+	[Export] VBoxContainer? SideStatsContainer;
+	
+	// Bottom Stats
 	[Export] ColorRect? TopDivider;
 	[Export] MarginContainer? StatContainer;
 	[Export] Label? HpLabel;
@@ -38,6 +49,7 @@ public partial class StandardCardDisplay : CardDisplay
 	{
 		if (BackgroundArt is not { } backgroundArt) return;
 		if (MainArt is not { } mainArt) return;
+		if (BackArt is not { } backArt) return;
 		if (PtContainer is not { } ptContainer) return;
 		if (PtLabel is not { } ptLabel) return;
 		if (HrtContainer is not { } hrtContainer) return;
@@ -74,6 +86,10 @@ public partial class StandardCardDisplay : CardDisplay
 			ResourceId backgroundResourceId = ResourceId.Parse(textures.GetString("background"));
 			if (registry.Resources.Instantiate<Texture2D>(backgroundResourceId) is { } backgroundResource)
 				backgroundArt.Texture = backgroundResource;
+
+			ResourceId backResourceId = ResourceId.Parse(textures.GetString("back"));
+			if (registry.Resources.Instantiate<Texture2D>(backResourceId) is { } backResource)
+				backArt.Texture = backResource;
 		}
 
 		statContainer.Visible = false;
@@ -166,6 +182,24 @@ public partial class StandardCardDisplay : CardDisplay
 				hrtContainer.Visible = true;
 				Size = LandscapeSize;
 				break;
+		}
+	}
+
+	public override void FlipCard(bool showBack)
+	{
+		base.FlipCard(showBack);
+		if (FrontContainer is not { } frontContainer) return;
+		if (BackArt is not { } backArt) return;
+
+		if (showBack)
+		{
+			backArt.Visible = true;
+			frontContainer.Visible = false;
+		}
+		else
+		{
+			backArt.Visible = false;
+			frontContainer.Visible = true;
 		}
 	}
 
