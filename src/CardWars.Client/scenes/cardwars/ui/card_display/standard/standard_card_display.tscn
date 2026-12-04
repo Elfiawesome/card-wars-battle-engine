@@ -68,6 +68,7 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
+mouse_filter = 1
 
 [node name="TextureContainer" type="Control" parent="FrontContainer" unique_id=1654516441]
 clip_contents = true
@@ -415,6 +416,7 @@ patch_margin_right = 130
 patch_margin_bottom = 130
 
 [node name="Back" type="TextureRect" parent="." unique_id=2021003056]
+visible = false
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0

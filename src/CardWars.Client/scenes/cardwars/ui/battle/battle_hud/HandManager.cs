@@ -7,6 +7,7 @@ using CardWars.Client.scenes.cardwars.instance.battle;
 using CardWars.Client.scenes.cardwars.instance.battle.entities;
 using CardWars.Client.scenes.cardwars.ui.card_display;
 using CardWars.Client.scripts.core.ui;
+using CardWars.Core.Registry;
 using CardWars.Vanilla.Shared;
 using Godot;
 
@@ -103,7 +104,7 @@ public partial class HandManager : Control, IOverlayController
 	public void AddCard(EntityId id)
 	{
 		if (BattleInstance is not { } instance || instance.State.Get<GenericCard>(id) is not { } entity) return;
-		if (instance.BattleView?.DefaultCardDisplay is not { } displayId) return;
+		if (entity.GetDisplayStyle(instance.BattleView?.DefaultCardDisplay) is not { } displayId) return;
 
 		var card = instance.Registry.UserInterface.Instantiate<CardDisplay>(displayId);
 		if (card is null) return;

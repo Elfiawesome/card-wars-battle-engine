@@ -6,6 +6,7 @@ using CardWars.Client.scenes.cardwars.instance.battle;
 using CardWars.Client.scenes.cardwars.instance.battle.entities;
 using CardWars.Client.scenes.cardwars.ui.card_display;
 using CardWars.Client.scripts.cardwars.registry;
+using CardWars.Core.Registry;
 using CardWars.Vanilla.Shared;
 using Godot;
 
@@ -51,10 +52,10 @@ public class CardViewHandler : IEntityViewHandler<GenericCard>
 				node.HookMouseEvents();
 			}
 
-			// TODO: Check for skins here
-			// but for now let's use default
-			var displayId = battleView.DefaultCardDisplay;
-			if (node.DisplayId != displayId || node.Display is null)
+
+			if (
+				card.GetDisplayStyle(battleView.DefaultCardDisplay) is { } displayId
+				&& (node.DisplayId != displayId || node.Display is null))
 			{
 				var display = instance.Registry.UserInterface.Instantiate<CardDisplay>(displayId);
 				if (display is not null) node.SetCardDisplay(displayId, display);

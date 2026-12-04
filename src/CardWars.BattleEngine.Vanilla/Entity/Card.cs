@@ -26,6 +26,8 @@ public class GenericCard(EntityId id) : IEntity, IParentableEntity
 	public ResourceId MainTexture => ResourceId.Parse(Textures.GetString("main"));
 	public ResourceId BackTexture => ResourceId.Parse(Textures.GetString("back"));
 	public CompoundTag Textures => Data.GetCompound("textures") ?? new();
+	public ResourceId DisplayStyle => ResourceId.Parse(Data.GetString("display_style"));
+	public ResourceId? GetDisplayStyle(ResourceId? defaultStyleId) => DisplayStyle == ResourceId.Empty ? defaultStyleId : DisplayStyle;
 
 	// --- Unit Specific Data ---
 	public int Pt => Data.GetInt("pt");
