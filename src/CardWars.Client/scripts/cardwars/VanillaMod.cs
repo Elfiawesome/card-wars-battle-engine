@@ -44,9 +44,12 @@ public class VanillaMod : IClientMod
 		registry.UserInterface.Register(SharedIds.Prompts.EntityTarget, "res://scenes/cardwars/ui/prompts/entity_target_prompt.tscn");
 		registry.UserInterface.Register(SharedIds.Prompts.SelectHandCards, "res://scenes/cardwars/ui/prompts/card_selection_prompt.tscn");
 		registry.UserInterface.Register(SharedIds.Prompts.SelectOption, "res://scenes/cardwars/ui/prompts/option_prompt.tscn");
+		registry.UserInterface.Register(SharedIds.Prompts.DeckSelection, "res://scenes/cardwars/ui/prompts/deck_selection_prompt.tscn");
+
 		registry.PromptOverlays.Register(SharedIds.Prompts.EntityTarget, OverlayKind.Hud);
 		registry.PromptOverlays.Register(SharedIds.Prompts.SelectHandCards, OverlayKind.Modal);
 		registry.PromptOverlays.Register(SharedIds.Prompts.SelectOption, OverlayKind.Modal);
+		registry.PromptOverlays.Register(SharedIds.Prompts.DeckSelection, OverlayKind.Modal);
 
 		// Set display
 		BattleViewRegistry.DefaultCardDisplay = SharedIds.UI.StandardCardDisplay;

@@ -65,10 +65,30 @@ public partial class BattleInstance : ClientInstance
 			{
 				SendInput(new EndTurnRequestInput());
 			}
+			// if (inputEventKey.Keycode == Key.Q && inputEventKey.Pressed)
+			// 	DrawFromDeck(SharedIds.DeckTypes.Unit);
+			// if (inputEventKey.Keycode == Key.E && inputEventKey.Pressed)
+			// 	DrawFromDeck(SharedIds.DeckTypes.Spell);
+
 			if (inputEventKey.Keycode == Key.Q && inputEventKey.Pressed)
-				DrawFromDeck(SharedIds.DeckTypes.Unit);
-			if (inputEventKey.Keycode == Key.E && inputEventKey.Pressed)
-				DrawFromDeck(SharedIds.DeckTypes.Spell);
+			{
+				// Test open deck selection prompt
+				var decks = new ListTag();
+				foreach (var deck in State.OfType<Deck>().Where(deck => deck.OwnerPlayerId == MyPlayerId))
+				{
+					if (State.Get<GenericCard>(deck.CardIds.FirstOrDefault()) is { } card)
+					{
+						decks.Add(new ObjectRefTag(card));
+					}
+				}
+				Context.Overlays.Open(new OverlayRequest(
+					OverlayScope.Instance,
+					OverlayKind.Modal,
+					SharedIds.Prompts.DeckSelection,
+					Payload: new CompoundTag().Set("deck", decks),
+					SendInput: SendInput
+				));
+			}
 		}
 	}
 

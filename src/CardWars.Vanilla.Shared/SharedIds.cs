@@ -57,6 +57,7 @@ public static class SharedIds
 		public static readonly ResourceId EntityTarget = CardWarsIds.Vanilla("prompts/entity_target");
 		public static readonly ResourceId SelectHandCards = CardWarsIds.Vanilla("prompts/select_hand_cards");
 		public static readonly ResourceId SelectOption = CardWarsIds.Vanilla("prompts/select_option");
+		public static readonly ResourceId DeckSelection = CardWarsIds.Vanilla("prompts/deck_selection");
 	}
 
 	public static class Animations
