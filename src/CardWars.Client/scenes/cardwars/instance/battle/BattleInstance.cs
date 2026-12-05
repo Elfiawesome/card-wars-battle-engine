@@ -13,6 +13,7 @@ using CardWars.Client.scenes.core.game_session;
 using CardWars.Client.scripts.cardwars.registry;
 using CardWars.Client.scenes.cardwars.ui.battle;
 using CardWars.Client.scenes.cardwars.ui.battle.battle_hud;
+using CardWars.Client.scenes.cardwars.ui.prompts;
 using CardWars.Core.Data.Tags;
 using CardWars.Client.scripts.cardwars.systems;
 using CardWars.Client.scripts.core.packet;
@@ -35,18 +36,26 @@ public partial class BattleInstance : ClientInstance
 	[Export] public Node3D? PlayspaceNode;
 	[Export] public Camera? CameraNode;
 
-	public HandManager? HandManager { get; private set; }
-	public InspectionPanelManager? InspectionPanel { get; private set; }
 	public event Action? StateSynced;
-	private BattleGameOverOverlay? _gameOverOverlay;
 
+
+	// UI Overlay
+	private BattleGameOverOverlay? _gameOverOverlay;
+	private DeckSelectionPrompt? _drawPrompt;
+
+	// Managers
 	public BattleAnimationHandler AnimationHandler = new();
 	public TargetHighlighter TargetHighlighter = new();
 	public BattleActionValidator? ActionValidator { get; private set; }
+	public HandManager? HandManager { get; private set; }
+	public InspectionPanelManager? InspectionPanel { get; private set; }
 
+
+	// Battle-related States
 	public GameState State = new();
 	private TurnState _oldTurnState = new();
 
+	// 3D shit
 	public IReadOnlyDictionary<EntityId, EntityNode3D> EntityNodes => _entityNodes;
 	private readonly Dictionary<EntityId, EntityNode3D> _entityNodes = [];
 
@@ -65,37 +74,39 @@ public partial class BattleInstance : ClientInstance
 			{
 				SendInput(new EndTurnRequestInput());
 			}
-			// if (inputEventKey.Keycode == Key.Q && inputEventKey.Pressed)
-			// 	DrawFromDeck(SharedIds.DeckTypes.Unit);
-			// if (inputEventKey.Keycode == Key.E && inputEventKey.Pressed)
-			// 	DrawFromDeck(SharedIds.DeckTypes.Spell);
-
 			if (inputEventKey.Keycode == Key.Q && inputEventKey.Pressed)
 			{
-				// Test open deck selection prompt
-				var decks = new ListTag();
-				foreach (var deck in State.OfType<Deck>().Where(deck => deck.OwnerPlayerId == MyPlayerId))
-				{
-					if (State.Get<GenericCard>(deck.CardIds.FirstOrDefault()) is { } card)
-					{
-						decks.Add(new ObjectRefTag(card));
-					}
-				}
-				Context.Overlays.Open(new OverlayRequest(
-					OverlayScope.Instance,
-					OverlayKind.Modal,
-					SharedIds.Prompts.DeckSelection,
-					Payload: new CompoundTag().Set("deck", decks),
-					SendInput: SendInput
-				));
+				ToggleDrawDeckPrompt();
 			}
 		}
 	}
 
-	private void DrawFromDeck(ResourceId deckType)
+	private void ToggleDrawDeckPrompt()
 	{
-		var deck = State.OfType<Deck>().FirstOrDefault(deck => deck.OwnerPlayerId == MyPlayerId && deck.DeckType == deckType);
-		if (deck is not null) SendInput(new DrawCardRequestInput(deck.Id, MyPlayerId));
+		if (_drawPrompt is { } openPrompt && IsInstanceValid(openPrompt))
+		{
+			Context.Overlays.Close(openPrompt);
+			_drawPrompt = null;
+			return;
+		}
+
+		var decks = new ListTag();
+		foreach (var deck in State.OfType<Deck>().Where(deck => deck.OwnerPlayerId == MyPlayerId))
+			decks.Add(new GuidTag(deck.Id.Value));
+
+		_drawPrompt = Context.Overlays.Open<DeckSelectionPrompt>(new OverlayRequest(
+			OverlayScope.Instance,
+			OverlayKind.Modal,
+			SharedIds.Prompts.DeckSelection,
+			Payload: new CompoundTag()
+				.Set("title", "CHOOSE A DECK TO DRAW")
+				.Set("decks", decks)
+				.Set("close_on_select", false),
+			SendInput: (IInput input) =>
+			{
+				if (input is SelectDeckInput selected)
+					SendInput(new DrawCardRequestInput(selected.DeckId, MyPlayerId));
+			}));
 	}
 
 	public override void _Ready()

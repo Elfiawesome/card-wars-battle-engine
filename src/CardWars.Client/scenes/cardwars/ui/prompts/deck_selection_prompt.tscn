@@ -1,6 +1,11 @@
 [gd_scene format=3 uid="uid://cenyxv0d0gunx"]
 
 [ext_resource type="Script" uid="uid://bixqlvgt3qx0y" path="res://scenes/cardwars/ui/prompts/DeckSelectionPrompt.cs" id="1_g0cnm"]
+[ext_resource type="FontFile" uid="uid://cduys6ri5daps" path="res://assets/cardwars/font/rajdhani/rajdhani_bold.ttf" id="2_fofpa"]
+
+[sub_resource type="Theme" id="Theme_g0cnm"]
+default_font = ExtResource("2_fofpa")
+default_font_size = 32
 
 [node name="DeckSelectionPrompt" type="Control" unique_id=1593763944]
 layout_mode = 3
@@ -9,4 +14,55 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
+theme = SubResource("Theme_g0cnm")
 script = ExtResource("1_g0cnm")
+
+[node name="Dim" type="ColorRect" parent="." unique_id=1234567890]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0, 0, 0, 0.72)
+
+[node name="Title" type="Label" parent="." unique_id=1234567894]
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -300.0
+offset_top = 20.0
+offset_right = 300.0
+offset_bottom = 64.0
+grow_horizontal = 2
+theme_override_font_sizes/font_size = 64
+text = "CHOOSE A DECK"
+horizontal_alignment = 1
+
+[node name="Decks" type="Control" parent="." unique_id=1234567895]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 100.0
+offset_top = 80.0
+offset_right = -100.0
+offset_bottom = -80.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="CancelButton" type="Button" parent="." unique_id=1234567897]
+layout_mode = 1
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -65.0
+offset_top = -62.0
+offset_right = 65.0
+offset_bottom = -20.0
+grow_horizontal = 2
+grow_vertical = 0
+text = "CANCEL"

@@ -25,6 +25,8 @@ grow_vertical = 2
 mouse_filter = 2
 
 [node name="Modal" type="Control" parent="InstanceScope"]
+z_index = 1000
+z_as_relative = false
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -34,6 +36,8 @@ grow_vertical = 2
 mouse_filter = 2
 
 [node name="Toast" type="Control" parent="InstanceScope"]
+z_index = 2000
+z_as_relative = false
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -61,6 +65,8 @@ grow_vertical = 2
 mouse_filter = 2
 
 [node name="Modal" type="Control" parent="GlobalScope"]
+z_index = 1000
+z_as_relative = false
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -70,6 +76,8 @@ grow_vertical = 2
 mouse_filter = 2
 
 [node name="Toast" type="Control" parent="GlobalScope"]
+z_index = 2000
+z_as_relative = false
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
