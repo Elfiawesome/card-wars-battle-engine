@@ -1,212 +1,523 @@
-# Current Plan
+# Current Plan: Namespaced Content, Typed Providers, and CWS
 
-Goal: make the battle engine functionally correct first. UI and polish are later.
+## Goal
+
+Replace the current mod-content identity and reference system with a namespaced, load-order-driven provider system, then finish the data-driven scripting layer on top of it.
+
+The result should let a mod:
+
+- publish content under any namespace
+- override content from a mod it depends on
+- replace data/content from an earlier mod
+- provide C#, JSON, or CWS implementations for the same content ID
+- expose typed definitions to the systems that consume them
+- use inline CWS expressions where JSON is too verbose
+
+The engine and client must remain deterministic, moddable, session-owned, and free of global/static state.
 
 ## Scope
 
-- **Part 1 (active):** battle engine correctness, deck population, spells, card data, input requests.
-- **Part 2 (stub):** battle UI.
-- **Part 3 (stub):** battle presentation and polish.
+This plan covers:
 
-Do not work on skins, PCK skin selection, world progression, or battle prettification yet.
+- mod content paths and namespace identity
+- content loading order and override semantics
+- typed content provider registries
+- `ContentPointer` resolution
+- `.json` and `.cws` content parity
+- CWS expression/instruction compilation
+- functions and inline scripts
+- updating current consumers such as behaviours, attacks, and hero lose conditions
+- performance and validation requirements
 
-## Decisions
+## Non-Goals
 
-- First-pass spell behaviors are written in C# and registered manually in `VanillaMod`.
-- C# behaviors are not auto-converted later. Each one must be translated into a data-driven `BehaviourDefinition`.
-- Keep C# spell behaviors small and built from existing blocks/events/inputs so conversion stays mechanical.
-- Card backs are per card via `textures.back`.
-- A deck displays the most common card back among its cards.
-- Deck back ties resolve by first card in deck order.
-- Every card must define its own `textures.back`; there is no default back fallback.
-- The engine stays on two core channels: player input into the engine, and authoritative blocks out of the engine.
-- Do not add request IDs or extra core routing for player choices.
-- A `PromptBlock` is a client-facing data block. It carries the prompt type and payload; the target player is set by `StageBlock(..., playerId)`.
-- `PromptBlock` does not mutate battle state and has no block handler yet.
-- Client prompt handling uses the session-level `OverlayManager`; do not add prompt state or prompt registries to the battle engine.
-- `OverlayManager` has `Instance` and `Global` scopes, each with `Hud`, `Modal`, and `Toast` kinds.
-- Battle UI is opened as an instance HUD overlay; `BattleInstance` no longer owns individual UI scene exports.
-- Prompt controllers send normal `IInput`s through the overlay action source.
-- A multi-stage behavior keeps its own stage state and uses `WaitForInput`/`Resume`.
-- Inputs continue through the existing input path; behaviors decide whether an input applies to them.
-- Cancellation is an `IInput`, handled by `Resume`, and does not consume the card.
-- Do not change `Transaction` or `BattleEngine` for spell prompts.
+- No legacy content-path compatibility. Development content and tests move to the new layout immediately.
+- No JSON deep-merge system. Replacement is the default. Special append/merge behaviour belongs to the specific content domain only if it is explicitly needed.
+- No Godot UI work in this plan. The existing card/UI work waits.
+- No hot reload guarantee. The architecture should not prevent it, but it is not part of this plan.
+- No new external libraries.
+- No static caches, global registries, or service locators.
 
-## Current Progress
+## Invariants
 
-- [x] Unit and spell deck entities with stable deck type IDs.
-- [x] Starter profile has both decks; spell deck contains `Bandage`.
-- [x] Draw validation checks active player, ownership, and non-empty deck.
-- [x] Debug client draw: `Q` draws from the unit deck, `E` draws from the spell deck.
-- [x] `Bandage` spell definition, C# heal behavior, target filter, and cast test.
-- [x] Actual `bandage.json` parses in the test suite.
-- [x] Multi-stage spell behavior with `WaitForInput`, `Resume`, `SelectEntityTargetInput`, and `CancelInput`.
-- [x] Data-only `PromptBlock` staged by the multi-stage behavior.
-- [x] Session-level overlay manager with instance/global scopes and HUD/modal/toast kinds.
-- [x] Battle UI is opened directly by `BattleInstance`; hand/inspection are appended instance HUD overlays.
-- [x] Entity-target, card-selection, and option prompt scenes have controllers.
-- [x] Overlay controllers support typed instance access and callback-based close.
-- [x] `HandManager` split into presentation-only card selection/targeting and `CardPlayController` input handling.
-- [ ] Deck UI and deck-back resolution.
+These are non-negotiable design constraints.
 
-## Spell Model
+1. Content identity is `namespace + relative path`, not the mod ID.
+2. Namespaced paths are mandatory:
+   `content/<root>/<namespace>/...`
+3. C# registrations, JSON definitions, and CWS definitions all participate in the same mod load order.
+4. A later loaded mod overrides an earlier loaded provider for the same content ID.
+5. Source type does not imply precedence. C# does not automatically beat data, and data does not automatically beat C#.
+6. Within one mod, duplicate IDs are a load error. Cross-mod collisions are intentional overrides and are logged.
+7. Replacement is the default override behaviour. Domain-specific append/merge semantics are implemented by that domain, not by the generic loader.
+8. `.json` and `.cws` files in the same content category must produce the same typed runtime definition.
+9. CWS compiles into the existing `IExpression`/`IInstruction` AST; do not create a second evaluator.
+10. Content registries store typed definitions or typed providers, not raw source strings.
+11. Consumers decide how a resolved provider is executed. Registries only resolve providers.
+12. Caches are application/session-owned. No static caches.
+13. Vanilla is not special. It uses the same content/provider APIs as every other mod.
+14. Missing or invalid content is logged and fails safely; it must not silently fall through to unrelated defaults.
+15. The engine keeps its current authoritative model: server simulation, block batches to clients, no client-side canonical state.
 
-Spells use `GenericCard`, just like heroes and units.
+## Target Architecture
 
-- A spell's behavior is declared through `intrinsic_behaviours`.
-- A spell's valid initial targets are declared through `target_filter`.
-- Spell behavior listens to `UseCardRequestEvent` and applies its effects.
-- The behavior decides when the card is consumed. It should only stage Pt payment, hand removal, and graveyard movement after its resolution succeeds.
-- Cancelling a prompt must leave the spell in hand.
-- Multi-step spells use the existing `WaitForInput` mechanism to request additional player choices.
-- The same input-request mechanism must work for unit abilities later, not just spells.
+### 1. Content paths
 
-Example:
+Every mod content root uses this layout:
 
 ```text
-Heal Ally
-- target_filter: own unit only
-- intrinsic_behaviour: heal_target
-- behavior listens to UseCardRequestEvent
-- behavior stages: pay Pt, remove from hand, apply heal, send to graveyard
+<mod>/content/battle/<namespace>/...
+<mod>/content/server/<namespace>/...
+<mod>/content/client/<namespace>/...
 ```
 
-Complex example:
+Assets under battle content use:
 
 ```text
-Pick 2 ally units to take 5 ATK damage, then pick 1 enemy unit to deal 20 ATK
-- behavior waits for first target input
-- behavior waits for second target input
-- behavior waits for enemy target input
-- only after all inputs succeed: pay Pt, consume card, apply effects
-- any cancel: return Complete without consuming the card
+<mod>/content/battle/<namespace>/assets/...
 ```
 
-Converting a C# spell behavior to a data-driven definition is manual, not automatic. It is straightforward when the behavior only stages existing blocks, reads card data, and waits for registered inputs. It is not straightforward for custom runtime logic. Keep first-pass C# spells declarative so later conversion is mostly JSON authoring.
+Examples:
 
-## Part 1 - Battle Engine
+```text
+cardwars/content/battle/cardwars/cards/spells/bandage.json
+test_mod/content/battle/cardwars/cards/spells/bandage.json
+test_mod/content/server/cardwars/profiles/starter.json
+```
 
-### 1. Two populated decks
+The content ID is:
 
-- [x] Add one unit deck and one spell deck to the player setup/profile.
-- [x] Give each `Deck` entity a stable deck type/ID.
-- [x] Populate the unit deck with unit cards.
-- [x] Populate the spell deck with spell cards.
-- [x] Pass the correct deck ID when drawing; do not fall back to the first owned deck.
-- [x] Reject drawing from a deck the player does not own.
-- [x] Add tests for drawing from each deck and invalid deck selection.
+```text
+<namespace>:<relative path without extension>
+```
 
-The deck entity and draw input already support a deck ID; this work is about populating and selecting them correctly.
+So:
 
-### 2. Spell content
+```text
+content/battle/cardwars/cards/spells/bandage.json
+```
 
-- [x] Add spell card JSON under `content/battle/cards/spells/`.
-- [x] Give each spell:
-  - `card_type: spell`
-  - `pt`
-  - front/background textures
-  - `target_filter` where the initial target is required
-  - `intrinsic_behaviours` pointing to its spell behavior
-- [x] Add at least:
-  - [x] one simple single-target spell
-  - [x] one multi-input spell that exercises `WaitForInput`
-- [ ] Validate spell definitions at load time:
-  - behavior exists
-  - target filter parses
-  - required textures exist
-- [ ] Add unit/spell deck validation so the wrong card type cannot be placed in the wrong deck.
+becomes:
 
-### 3. Spell execution
+```text
+cardwars:cards/spells/bandage
+```
 
-- [x] Add C# spell behaviors listening to `UseCardRequestEvent`.
-- [x] Register each spell behavior manually in `VanillaMod`.
-- [x] Point each spell card's `intrinsic_behaviours` at its registered behavior resource.
-- [x] Validate Pt and target before staging effects.
-- [x] Stage effects, Pt payment, hand removal, and graveyard movement in the correct order.
-- [x] Let the behavior decide whether the card is consumed.
-- [ ] Ensure a cancelled or invalid cast does not consume the card.
-- [ ] Add tests for successful casts, insufficient Pt, invalid targets, cancellation, and graveyard placement.
+### 2. Mod load order and override
 
-### 4. Multi-stage behavior input flow
+`ModRepository` already resolves dependencies and load order. Content and code registration must follow that order.
 
-- [x] Keep multi-stage input state inside the spell behavior.
-- [x] Use `WaitForInput` between stages.
-- [x] Resume with `SelectEntityTargetInput`; the behavior validates entity types.
-- [x] Handle `CancelInput` in `Resume` without consuming the card.
-- [x] Do not add pending-input state or request IDs to `Transaction` or `BattleEngine`.
-- [x] Add a multi-stage test spell: select two allies together, then one enemy.
-- [x] Decide the client prompt UX without adding core state.
-- [ ] Add tests for wrong-stage and wrong-player inputs.
+The loading pipeline should be:
 
-The engine only needs to continue offering inputs to the waiting behavior; the behavior decides whether the input is relevant.
+```text
+discover mods
+resolve dependencies/load order
+load assemblies
+for each mod in load order:
+    register that mod's C# content
+    load that mod's JSON/CWS content
+```
 
-### 5. PromptBlock data
+The exact within-mod order should be fixed and documented. The recommended policy is:
 
-- [x] Add a data-only `PromptBlock` with prompt type and payload; delivery targets the player.
-- [x] Have the multi-stage behavior stage `PromptBlock`.
-- [x] Do not store prompt state in the battle state.
-- [x] Do not add a block handler for `PromptBlock` yet.
-- [x] Add client prompt handling through the session overlay manager.
-- [x] Add UI prompt controllers.
+- same mod registering the same ID more than once: error
+- later mod registering an existing ID: override and log both sources
 
-The block is delivered through the normal block-batch path. Client behavior is intentionally deferred.
+The load metadata must be preserved for diagnostics:
 
-### 6. Card backs data
+```text
+ResourceId
+SourceModId
+LoadOrder
+ContentOrigin (Code / Json / Cws)
+RelativePath
+```
 
-- [x] Add `textures.back` to all card definitions.
-- [x] Use per-card-type backs: `hero`, `spell`, and `unit`.
-- [x] Expose the back texture through `GenericCard.BackTexture`.
-- [ ] Resolve a deck back from the most common card back; ties use first card order.
-- [x] Add validation for missing backs.
+This metadata should be available in provider entries and load logs.
 
-Card back rendering is Part 2.
+### 3. `ModContentResult`
 
-### 7. Correctness checks
+Extend the content result with enough identity information:
 
-- [ ] Draw, play, cast, and end turn require the active player.
-- [ ] Keep every state mutation inside blocks/transactions.
-- [ ] Ensure behaviors cannot mutate the state directly.
-- [ ] Add tests for all rejected actions.
-- [ ] Verify a full battle can be played without debug-only shortcuts.
+```csharp
+public sealed class ModContentResult
+{
+    public required ResourceId Id;
+    public required string SourceModId;
+    public required string Namespace;
+    public required string[] Category;
+    public required string RelativePath;
+    public required int LoadOrder;
+    public required ContentOrigin Origin;
+    public required StoragePath FilePath;
+}
+```
 
-## Part 2 - Battle UI (stub)
+`Category` must exclude the namespace segment.
 
-- [ ] Deck selection popup.
-- [ ] Card back rendering for decks, hidden cards, and opponent hands.
-- [x] Spell target prompts.
-- [x] General prompt overlay manager and prompt GUIs.
-- [x] Multi-select prompts for complex spells.
-- [ ] Deck/graveyard/hand views and action buttons.
+### 4. Provider registries
 
-## Part 3 - Battle Polish (stub)
+Use domain-specific typed provider registries. Do not use one untyped `Dictionary<ResourceId, object>` that every consumer type-checks.
 
-- [ ] Animations and effects.
-- [ ] Turn/camera transitions.
-- [ ] Presentation and feel.
-- [ ] Gray world-to-battle transition.
+A provider entry should carry:
+
+```csharp
+public sealed record ContentProvider<T>(
+    ResourceId Id,
+    T Value,
+    string SourceModId,
+    int LoadOrder,
+    ContentOrigin Origin
+);
+```
+
+The provider value is domain-specific:
+
+- behaviours: a behaviour factory/provider
+- attacks: an attack definition/provider
+- conditions: an expression/condition provider
+- functions: an `IDataDrivenFunction`
+- expressions: an `IExpression` or expression provider
+
+Each domain resolves the provider it understands. The provider registry does not execute content.
+
+### 5. `ContentPointer`
+
+Keep `ContentPointer` as a data-only reference:
+
+```csharp
+public readonly record struct ContentPointer(
+    [DataTag("resource")] ResourceId? Resource = null,
+    [DataTag("definition")] CompoundTag? Definition = null,
+    [DataTag("script")] string? Script = null
+);
+```
+
+Resolution rules:
+
+- `Resource`: resolve through the domain provider registry using the content ID.
+- `Definition`: parse the inline JSON definition into the domain's typed definition.
+- `Script`: compile the inline CWS source into the domain's typed definition.
+
+The resolver belongs to the consumer/domain. A behaviour does not use an attack resolver, and an attack does not use a behaviour resolver.
+
+### 6. CWS
+
+CWS is a source representation of the existing AST, not a new execution model.
+
+```text
+CWS source -> existing IExpression / IInstruction objects
+```
+
+The compiler should cover the current expression/instruction surface before adding new language features.
+
+Initial expression support:
+
+- literals
+- variables
+- member access
+- indexing
+- arithmetic
+- comparisons
+- boolean logic
+- conditional
+- calls
+- construct
+- list/object literals
+
+Initial instruction support:
+
+- declare
+- set
+- if/else
+- while
+- for
+- for-each
+- stage block
+- stage blocks
+- commit
+- raise
+- return
+- break
+- continue
+- wait
+- log
+
+CWS file categories:
+
+```text
+content/battle/<namespace>/behaviours/*.cws
+content/battle/<namespace>/functions/*.cws
+content/battle/<namespace>/expressions/*.cws
+content/battle/<namespace>/conditions/*.cws
+```
+
+The corresponding `.json` files are valid alternatives and must produce the same typed definition.
+
+The CWS compiler belongs in the battle-engine data-driven layer, not in the Godot client.
+
+### 7. Inline scripts
+
+Inline CWS uses an explicit wrapper instead of making every string implicitly executable:
+
+```json
+{
+  "script": "candidate is entity_type('unit_slot')"
+}
+```
+
+For an `IExpression` field, this becomes a `ScriptExpression` containing the source. Its handler compiles and caches the source in the session-owned script cache.
+
+For a `ContentPointer`, use the `Script` field directly.
+
+No implicit string-to-script conversion should exist in `DataTagContext`.
+
+### 8. Functions
+
+Functions are content-provided or C#-provided implementations of `IDataDrivenFunction`.
+
+```text
+content/battle/<namespace>/functions/foo.cws
+content/battle/<namespace>/functions/foo.json
+```
+
+A content function can:
+
+- declare parameters
+- execute instructions
+- return a `DataTag`
+
+C# functions remain fast-path implementations of the same interface.
+
+The function registry uses the same load-order/provider rules as every other content type.
+
+### 9. Consumers
+
+Update consumers one domain at a time.
+
+Behaviour resolution:
+
+```text
+Transaction
+  -> resolve ContentPointer
+  -> get C# behaviour provider or BehaviourDefinition
+  -> create the behaviour
+  -> execute
+```
+
+Attack resolution:
+
+```text
+AttackResolver
+  -> resolve ContentPointer
+  -> get attack provider/definition
+```
+
+Hero condition resolution:
+
+```text
+HeroLoseConditionEvaluator
+  -> resolve ContentPointer
+  -> get C# condition or expression provider
+  -> evaluate with the existing expression runtime
+```
+
+No consumer should parse raw `.cws` or raw JSON itself.
+
+## Performance Strategy
+
+The primary risk is repeated parsing/allocation, not card count by itself.
+
+Required optimizations:
+
+- compile CWS once at content load
+- deserialize JSON once at content load
+- cache content definitions by ID
+- cache inline definitions/scripts by source/hash
+- share definitions by content ID across cards
+- create behaviour runtime state only when execution starts
+- avoid calling `DataTags.FromTag` on the same pointer during every event
+- keep caches session-owned
+
+Add a synthetic large-catalog test (1000 card definitions using shared providers) and measure:
+
+- load time
+- memory after load
+- repeated behaviour execution overhead
+
+## Implementation Phases
+
+### Phase 0 — Documentation and baseline
+
+- Replace the old plan with this plan.
+- Update architecture docs for namespaced content, provider ordering, and CWS.
+- Record the same-mod duplicate-ID policy.
+- Establish a baseline for current build/tests/content loading.
+
+Acceptance:
+
+- Docs and current code agree on the plan.
+- Build and tests are green before structural changes.
+
+### Phase 1 — Namespaced content and deterministic overrides
+
+Tasks:
+
+- Change `ModRepository` path parsing to require `content/<root>/<namespace>/...`.
+- Strip the namespace from `Category`.
+- Build `ResourceId` from the folder namespace.
+- Add `SourceModId`, `LoadOrder`, and origin metadata.
+- Update battle assets to `<namespace>/assets/...`.
+- Update client pack handling if needed.
+- Migrate `cardwars` and `test_mod` content to the new layout.
+- Update tests that assert paths/content IDs.
+
+Acceptance:
+
+- A test mod can override a vanilla card by using the same namespace and relative path.
+- Content from a later mod wins.
+- Duplicate IDs within one mod fail with a clear error.
+- Assets resolve through their namespaced resource IDs.
+- No legacy path fallback exists.
+
+### Phase 2 — Typed provider registries and content resolution
+
+Tasks:
+
+- Introduce typed provider registries for behaviours, attacks, conditions, expressions, and functions.
+- Register C# providers through the same load-order-aware path as content.
+- Add content-first/domain-specific resolution through `ContentPointer`.
+- Update `Transaction`, `AttackResolver`, and `HeroLoseConditionEvaluator`.
+- Add provider-source and override logs.
+- Ensure registries remain session-owned.
+
+Acceptance:
+
+- A content provider can replace a C# provider from an earlier mod.
+- A later C# provider can replace an earlier content provider.
+- Cross-domain resolution never mixes attack/behaviour/condition types.
+- Missing providers fail with a useful error.
+
+### Phase 3 — JSON/CWS dual loaders
+
+Tasks:
+
+- Add a content-category loader that accepts `.json` and `.cws`.
+- Compile both into the same typed definitions.
+- Reject duplicate IDs within one mod.
+- Add shared compile/parse cache.
+- Add tests for JSON/CWS parity.
+
+Acceptance:
+
+- A behaviour authored in `.json` and `.cws` produces equivalent runtime definitions.
+- An expression authored in `.json` and `.cws` produces equivalent AST.
+- Unsupported categories/extensions are reported clearly.
+
+### Phase 4 — CWS expression compiler
+
+Tasks:
+
+- Implement lexer/parser/source-location errors.
+- Compile expressions into the existing `IExpression` records.
+- Add `ScriptExpression` and its cached handler.
+- Validate unknown variables/functions and malformed expressions at load time.
+
+Acceptance:
+
+- CWS expressions evaluate identically to equivalent JSON expressions.
+- Inline `{ "script": "..." }` works in expression fields.
+- Parse errors identify file and location.
+
+### Phase 5 — CWS instructions, behaviours, and functions
+
+Tasks:
+
+- Implement instruction parsing.
+- Compile behaviour definitions.
+- Implement content function definitions with parameters and return values.
+- Register functions through the provider system.
+- Convert one existing trivial behaviour as a proof.
+
+Acceptance:
+
+- A CWS behaviour can stage/commit blocks and wait for input.
+- A CWS function can take arguments and return a `DataTag`.
+- C# and CWS providers can override each other by load order.
+- Existing behaviour tests still pass.
+
+### Phase 6 — Performance and cleanup
+
+Tasks:
+
+- Remove per-event re-parsing of definitions.
+- Cache compiled CWS/JSON definitions.
+- Add large-catalog load/execution tests.
+- Review provider lookup hot paths.
+- Remove obsolete content conventions and tests.
+- Update `CURRENT_PLAN.md` status and architecture docs.
+
+Acceptance:
+
+- No repeated parsing in normal event execution.
+- Load time and memory are measured and documented.
+- Full build, tests, and headless verification pass.
+
+## Migration Checklist
+
+- [ ] Move all `cardwars` content into namespaced folders.
+- [ ] Move all `test_mod` content into namespaced folders.
+- [ ] Move battle assets into `<namespace>/assets`.
+- [ ] Update server/client content loading paths.
+- [ ] Update card/back and content tests.
+- [ ] Update `Project Design.md`.
+- [ ] Update `DESIGN_PHILOSOPHY.md` with provider/load-order rules.
+- [ ] Remove all legacy-path assumptions.
+
+## Risks
+
+- `ModRepository` currently loads all content before some code registration; the new load-order guarantee requires restructuring this pipeline.
+- Existing expression/instruction types live in the battle-engine data-driven layer; CWS compiler placement must not create a client or Godot dependency.
+- Provider override ordering can become confusing; logs must always identify source mod, load order, and origin.
+- Inline scripts can bypass load-time validation if not compiled at an appropriate boundary; cache and validate deterministically.
+- C# fast-path providers and content definitions need one common resolution model, or precedence will become inconsistent.
+- DataTag reflection parsing remains a performance risk if cached definitions are not reused.
+
+## Open Decisions for Veto
+
+1. Same-mod duplicate IDs: fail the mod load, or define a fixed within-mod order?
+   Recommendation: fail.
+2. Should `.cws` be allowed for expressions, conditions, functions, behaviours, and inline wrappers, or only some categories initially?
+   Recommendation: expressions/conditions/functions/behaviours; cards remain JSON.
+3. Should content functions be allowed to have side effects through instructions, or return values only?
+   Recommendation: allow instructions and return values through the existing runtime context.
+4. Should CWS support comments, imports, and constants in the first version?
+   Recommendation: comments and constants only if trivial; no imports yet.
+5. Should provider entries keep a resolved-typed definition or only a factory/provider interface?
+   Recommendation: each domain exposes a typed provider interface, with data definitions compiled into it.
 
 ## Verification
+
+Every phase must run:
 
 ```text
 dotnet build CardWars.sln
 dotnet test src/CardWars.Tests/CardWars.Tests.csproj
+```
+
+Client changes must also be checked with the headless smoke test:
+
+```text
 godot --headless --path src/CardWars.Client --quit-after 120
 ```
 
-Part 1 manual verification:
+The plan is complete only when:
 
-- Draw from the unit deck and confirm only unit cards are drawn.
-- Draw from the spell deck and confirm only spell cards are drawn.
-- Cast a simple single-target spell and confirm Pt, effect, and graveyard behavior.
-- Cast a multi-input spell and confirm prompts happen in order.
-- Cancel a prompt and confirm the spell stays in hand.
-- Draw from the wrong deck/player and confirm rejection.
-- Finish a battle through the win condition.
-
-## Next Action
-
-`PromptBlock` is now handled through the session-level `OverlayManager`; battle UI is opened directly by `BattleInstance`. Next:
-
-1. Add the remaining multi-stage rejection tests.
-2. Resolve deck backs from card backs.
-3. Verify prompt cancellation and instance-switch cleanup manually.
+- namespaced content and overrides are verified
+- provider order works across C#, JSON, and CWS
+- ContentPointer resolves all existing consumers
+- JSON/CWS parity is tested
+- inline scripts and functions work
+- performance is measured
+- no legacy path remains
+- docs match the implementation
