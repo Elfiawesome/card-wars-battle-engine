@@ -1,8 +1,8 @@
 # Data-Driven Content Plan
 
-Status: **draft v3 for review**. Nothing here is implemented yet. v3 settles D11–D13. The one open decision is D14 (section 0.2).
+Status: **draft v4 for review**. Nothing here is implemented yet. v4 reverses D13: content now replaces C#. All decisions are settled.
 
-Goal: any piece of content (a behaviour, an expression or function, an attack, a rules set, and future systems) can come from any source the content kind supports: C#, inline JSON, a JSON file, an inline script, or a script file. Every source becomes the same runtime object. Every slot in content uses one pointer format. Any mod can override an entry by id. C# entries take priority over content (D13).
+Goal: any piece of content (a behaviour, an expression or function, an attack, a rules set, and future systems) can come from any source the content kind supports: C#, inline JSON, a JSON file, an inline script, or a script file. Every source becomes the same runtime object. Every slot in content uses one pointer format. Any mod can override an entry by id, and content can replace C# (D13).
 
 ---
 
@@ -12,10 +12,10 @@ Goal: any piece of content (a behaviour, an expression or function, an attack, a
 
 | # | Decision |
 |---|---|
-| D1 | One id space per kind. C# registrations and content files share it, and any mod can override an entry by registering the same id. Example: a mod that depends on vanilla ships `cardwars/behaviours/spells/heal.cws` to replace vanilla's `cardwars:spells/heal`. Priority between C# and content follows D13. |
+| D1 | One id space per kind. C# registrations and content files share it, and any mod can override an entry by registering the same id. Example: a mod that depends on vanilla ships `cardwars/behaviours/spells/heal.cws` to replace vanilla's `cardwars:spells/heal`. Content files replace C# entries (D13). |
 | D2 | Inline `{ "script": "..." }` pointers are supported. They use the same compiler as `.cws` files. |
 | D3 | The script file extension is `.cws`. |
-| D4 | Folder routing for game kinds lives in **vanilla**. Core provides the generic machinery (kinds, pointers, the load-ordered registry, the compiler). A mod that builds a whole new system registers its own kinds without needing vanilla. |
+| D4 | Folder routing for game kinds lives in **vanilla**. Vanilla declares its kinds and their folders. Core provides the generic machinery (kinds, pointers, the content registry, the content pass, the compiler). A mod that builds a whole new system registers its own kinds without needing vanilla. |
 | D5 | Parameterised calls are in v1 (section 7). |
 | D6 | Validation failures reject the entry and loading continues. Free variables are errors, except globals. |
 | D7 | Script syntax can be extended by mods. Operator, keyword and alias tables are public registries that any mod registers into. |
@@ -24,13 +24,8 @@ Goal: any piece of content (a behaviour, an expression or function, an attack, a
 | D10 | Unit targeting comes from the active rules, in phase 1. |
 | D11 | Minecraft datapack layout: `content/<root>/<namespace>/<kind>/...`. Ids drop the kind folder. Any mod can place files under any namespace, so content can replace content, not just add to it. See section 4.2. |
 | D12 | Named expressions and C# functions are one `functions` kind, with a single `call` expression (`@id(...)`) and no separate `ref`. See section 7. |
-| D13 | C# registrations take priority over content. A content file never replaces a C# entry. C# replaces C# in `OnLoad` order, and content replaces content in mod load order. No load-index tracking. See section 4.3. |
+| D13 | Content replaces C#. Every mod's `OnLoad` (C# registration) runs first; core then loads all content files in mod load order. C# replaces C# in `OnLoad` order, content replaces content in load order, and content always replaces C#. No load-index tracking. See sections 4.3 and 5. |
 
-### 0.2 Open
-
-| # | Question | Proposed |
-|---|---|---|
-| D14 | D13 means a content mod can't replace a C# entry, which narrows D1's example: a `heal.cws` in a later mod can't replace vanilla's C# `cardwars:spells/heal`. It only becomes overridable once vanilla converts it to a script (phase 5), or through another C# mod. Is that acceptable? | Accept for now. Phase 5 converts the C# spells anyway. Revisit if a content mod needs to replace a C# entry that will stay in C#. |
 
 ---
 
@@ -60,7 +55,7 @@ Goal: any piece of content (a behaviour, an expression or function, an attack, a
 7. `call` ignores argument names and passes values in dictionary order.
 8. The unit target filter is frozen from `rules/default` at load time.
 9. A mod can't put content under another mod's namespace, so content can't override vanilla content today. Ids always come from the mod that owns the file.
-10. Override order between C# and content is accidental. Vanilla's `OnLoad` processes every mod's content files, so whether C# or content wins depends on `OnLoad` call order. D13 replaces this with a fixed rule: C# always wins.
+10. Override order between C# and content is accidental. Vanilla's `OnLoad` processes every mod's content files, so whether C# or content wins depends on `OnLoad` call order. D13 replaces this with a fixed rule: content always wins over C#.
 11. JSON logic is verbose. The Bandage filter is about 55 lines for one line of logic.
 
 ---
@@ -204,7 +199,7 @@ Vanilla moves from `content/battle/cards/...` to `content/battle/cardwars/cards/
 ```
 gamedata/mods/my_balance_mod/content/battle/
   cardwars/cards/spells/bandage.json        -> replaces the vanilla card cardwars:spells/bandage
-  cardwars/behaviours/spells/heal.cws       -> replaces cardwars:spells/heal once vanilla's version is content (D13/D14)
+  cardwars/behaviours/spells/heal.cws       -> replaces vanilla's C# cardwars:spells/heal
   my_balance_mod/cards/spells/big_heal.json -> new card my_balance_mod:spells/big_heal
 ```
 
@@ -220,23 +215,29 @@ Rejected alternative: keep today's layout and add an `overrides/<namespace>/` fo
 ```csharp
 public sealed class ContentRegistry<T> where T : notnull
 {
-	public void RegisterBuiltIn(ResourceId id, T value);                   // C#
-	public bool RegisterContent(ResourceId id, T value, string origin);    // file or inline; origin = file path
+	public void Register(ResourceId id, T value, string origin); // origin: "C#:<mod id>" or the file path
 	public T? Get(ResourceId id);
 }
 ```
 
-Rules:
-1. **C# beats content.** `RegisterBuiltIn` always replaces the current entry. `RegisterContent` is skipped when the id already has a C# entry, and logs a warning naming the shadowed file.
-2. **C# replaces C#** in call order. `OnLoad` runs in mod load order, so a later DLL mod wins.
-3. **Content replaces content** in mod load order. `ContentKindLoader` walks files in the order `ModRepository` returns them, which is already load order.
-4. Each replacement is logged at info level with both origins, so override chains can be traced.
+Loading runs in two passes (section 5):
 
-Rule 1 means the result doesn't depend on whether vanilla loads its content before or after a later DLL mod's `OnLoad`. C# wins either way, so no load-index tracking is needed and `IBattleEngineMod.OnLoad` keeps its signature.
+1. **C# pass.** Every mod's `OnLoad` runs in mod load order and registers its C# entries and its kinds.
+2. **Content pass.** After all `OnLoad` calls, core loads every content file for every registered kind, in mod load order.
 
-Consequence (D14): a content file can't replace a C# entry. To make vanilla logic replaceable by content mods, vanilla ships it as content. This is the purpose of phase 5.
+Within one registry, the last registration wins. That gives these rules:
 
-Same-mod conflicts, such as vanilla shipping C# `spells/heal` and `heal.cws` together, show up as a rule 1 warning. They aren't an error, because C# registrations carry no mod identity.
+| Earlier | Later | Winner |
+|---|---|---|
+| C# (mod A) | C# (mod B, loaded after A) | mod B |
+| content (mod A) | content (mod B, loaded after A) | mod B |
+| C# (any mod) | content (any mod) | content |
+
+Each replacement is logged at info level with both origins, so override chains can be traced. The order comes from the two passes, so no load-index tracking is needed and `IBattleEngineMod.OnLoad` keeps its signature.
+
+Trade-off: a C# registration can't replace a content file, even from a DLL mod that loads later. Such a mod registers its C# entry under its own id (for example `mymod:spells/heal`) and ships content that points at it, for example an override of the card JSON whose `intrinsic_behaviours` uses `{ "resource": "mymod:spells/heal" }`. This matches the goal that content is the primary modding path.
+
+A mod that ships both C# and a content file for the same id gets the content version, and the log shows the replacement.
 
 Bare ids still default to the `cardwars` namespace, as `ResourceId` parsing does today. That stays the same, but it means mod authors should write full ids for their own content.
 
@@ -244,20 +245,28 @@ Bare ids still default to the `cardwars` namespace, as `ResourceId` parsing does
 
 ## 5. Kind loading
 
-Vanilla registers its kinds in `OnLoad` and calls a core helper for each:
+Vanilla registers its kinds in `OnLoad`. It does not load their files itself:
 
 ```csharp
-ContentKindLoader.Load(kind, modContents, dataTags, logger);
+registry.ContentKinds.Register(behavioursKind);   // IContentKind, the non-generic view of ContentKind<T>
 ```
 
-The helper:
-1. selects files whose `Category[0] == kind.Folder`;
+After every mod's `OnLoad` has run, `SessionRuntime` calls the core loader once:
+
+```csharp
+ContentKindLoader.LoadAll(registry.ContentKinds, battleData, dataTags, logger);
+```
+
+For each content file, in mod load order, the loader:
+1. finds the kind whose `Folder == Category[0]`; files that match no kind are ignored, as today;
 2. picks the parser by extension: `.json` → `FromDefinition`, `.cws` → `FromScript`;
-3. registers each entry with `RegisterContent`, using the file path as its origin.
+3. registers the entry with the file path as its origin.
+
+Kinds stay declared by the mod that owns the system (D4). Core only runs the content pass, so content loads after C# for every kind.
 
 Any other extension, or `.cws` for a kind without a script front end, is a load error.
 
-Vanilla keeps its kind-specific preprocessing as a step after loading:
+Kind-specific preprocessing becomes an optional `Prepare` callback on the kind, run on each entry as it loads. Vanilla uses it for:
 - cards: `card_type`, intrinsic behaviours, `lose_condition` default;
 - rules: no more `DefaultUnitTargetFilter` copy (section 10).
 
@@ -337,7 +346,7 @@ public sealed record LogicContract(ResourceId Id, IReadOnlyList<ResourceId> Bind
 
 ### 8.2 Validation pass
 
-After every mod's `OnLoad`, on server and client, validation checks:
+After the content pass, on server and client, validation checks:
 
 1. Every pointer in every card and rules entry has exactly one field, the field is supported by the slot's kind, and the target resolves, parses or compiles.
 2. Every `_type` is registered and has a handler.
@@ -508,7 +517,8 @@ Phase 5 confirms the final list against the two C# spells.
 Each phase ends with `dotnet build CardWars.sln` and `dotnet test` green, and vanilla content loading with no validation errors.
 
 ### Phase 1: Content kinds, layout, load order
-- [ ] `ContentRegistry<T>`, `ContentKind<T>`, `ContentResolver`, `ContentKindLoader` in Core.
+- [ ] `ContentRegistry<T>`, `ContentKind<T>` / `IContentKind`, `ContentResolver`, `ContentKindLoader` in Core.
+- [ ] Two-pass loading in `SessionRuntime`: all `OnLoad` calls, then the content pass.
 - [ ] `ContentPointer.Script` and the exactly-one-field rule.
 - [ ] `SourceModId` on `ModContentResult` (for override logs).
 - [ ] Namespace-folder layout in `ModRepository` (D11); move vanilla, test mod and server/client content.
@@ -519,7 +529,7 @@ Each phase ends with `dotnet build CardWars.sln` and `dotnet test` green, and va
 - [ ] Named-argument `IDataDrivenFunction`, `call` fix, `ExpressionFunction`.
 - [ ] Rules-driven unit targeting (section 10).
 - [ ] Flat `win` binding ids.
-- [ ] Tests: content replaces content in load order, C# replaces C#, content can't replace C# (warning logged), cross-namespace override file, pointer shape errors, kind without script support.
+- [ ] Tests: content replaces content in load order, C# replaces C#, content replaces C#, C# can't replace content, cross-namespace override file, pointer shape errors, kind without script support.
 
 ### Phase 2: Contracts and validation
 - [ ] `LogicContract` registry; evaluators bind from contracts.
@@ -568,5 +578,5 @@ Each phase ends with `dotnet build CardWars.sln` and `dotnet test` green, and va
 | Mod-registered keywords reserve words used as names in other mods' scripts | Log keyword registrations; reject a keyword that matches a contract binding name |
 | Callee reads caller bindings implicitly (dynamic scope) | Use-site validation reports unbound names per call |
 | Layout move breaks paths in tests and tools | Done in one commit in phase 1; content id references are few (about 15 in JSON) |
-| Content mods can't replace logic that stays in C# (D14) | Ship vanilla logic as content where moddability matters (phase 5); revisit if needed |
+| A later DLL mod can't replace content with C# | Thin content wrapper pointing at the C# entry (4.3); revisit if this becomes common |
 | Client and server compile differently | Same assembly and content; deterministic emitter |
