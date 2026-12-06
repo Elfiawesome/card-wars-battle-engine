@@ -3,9 +3,12 @@ using CardWars.Core.Data.Tags;
 
 namespace CardWars.Core.Registry;
 
+// Points at a value of the content kind that the slot expects. Exactly one field must be set.
 public readonly record struct ContentPointer(
-	// Points to a Hard-Coded resource registered in registry
+	// An entry registered in the kind, from C# or a content file
 	[property: DataTag("resource")] ResourceId? Resource = null,
-	// Data driven
-	[property: DataTag("definition")] CompoundTag? Definition = null
+	// Inline data definition
+	[property: DataTag("definition")] CompoundTag? Definition = null,
+	// Inline script source
+	[property: DataTag("script")] string? Script = null
 );

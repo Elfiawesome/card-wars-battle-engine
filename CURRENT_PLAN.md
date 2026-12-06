@@ -15,7 +15,7 @@ All design decisions are settled (section 0). Nothing is implemented yet.
 
 ## Next action
 
-PR 1a: core content types (section 12, phase 1).
+PR 1b: datapack layout (section 12, phase 1).
 
 ---
 
@@ -95,13 +95,14 @@ Future systems, such as status effects, quests or world events, register a new k
 ### 2.2 Core types (`CardWars.Core`)
 
 ```csharp
-public sealed class ContentKind<T>(ResourceId id, string folder) where T : notnull
+public sealed class ContentKind<T>(ResourceId id, string folder, Logger logger) where T : notnull
 {
 	public ResourceId Id { get; } = id;
 	public string Folder { get; } = folder;                 // e.g. "behaviours"
-	public ContentRegistry<T> Entries { get; } = new();
+	public ContentRegistry<T> Entries { get; } = new(id, logger);
 	public Func<CompoundTag, T>? FromDefinition { get; init; } // inline "definition" and .json files
 	public Func<ScriptSource, T>? FromScript { get; init; }    // inline "script" and .cws files; null = unsupported
+	public bool TryResolve(ContentPointer pointer, [MaybeNullWhen(false)] out T value);
 }
 ```
 
@@ -111,22 +112,15 @@ public sealed class ContentKind<T>(ResourceId id, string folder) where T : notnu
 
 ### 2.3 Pointer resolution
 
-One generic resolver handles every kind:
-
-```csharp
-public sealed class ContentResolver(Logger logger)
-{
-	public T? Resolve<T>(ContentKind<T> kind, ContentPointer pointer);
-}
-```
+Each kind resolves its own pointers with `ContentKind<T>.TryResolve`. The kind already owns the registry, the parsers and the caches, so a separate resolver class would only forward to it. (The earlier draft had a `ContentResolver`; PR 1a folded it into the kind.)
 
 | Pointer field | Result |
 |---|---|
-| `resource` | `kind.Entries.Get(id)`, looked up when resolved, so overrides and reloads apply |
+| `resource` | `kind.Entries.TryGet(id)`, looked up when resolved, so overrides and reloads apply |
 | `definition` | `kind.FromDefinition(tag)`, cached by tag reference (`ConditionalWeakTable`) |
 | `script` | `kind.FromScript(source)`, cached by source string |
 
-An unsupported field for the kind is an error. Validation catches it at load (section 8).
+Zero or several fields set, an unknown id, an unsupported field for the kind, or a parser exception logs an error and returns false. Failed parses aren't cached. Validation catches these at load (section 8).
 
 The slot defines the kind, and the pointer never names it. `target_filter` is always a `functions` pointer, and `ba_atk` is always an `attacks` pointer.
 
@@ -291,7 +285,7 @@ The four existing `Register*` methods in `VanillaMod` are replaced by kind regis
 
 - The `behaviours` kind stores factories. C# entries are `() => new HealUnitSpellBehaviour()`. Data entries are `() => new ScriptBehaviour(definition, dataDriven)`, with `definition` parsed **once** at load.
 - `RegistryFactory<ResourceId, IBehaviour>` (`BattleEngineRegistry.Behaviours`) is replaced by the kind.
-- `Transaction.InstantiateBehaviour` resolves through `ContentResolver` and keeps the `ListeningEventType` check.
+- `Transaction.InstantiateBehaviour` resolves through the kind's `TryResolve` and keeps the `ListeningEventType` check.
 
 ---
 
@@ -534,22 +528,22 @@ Each phase ends with `dotnet build CardWars.sln` and `dotnet test` green, and va
 Phase 1 is split into PRs so each diff stays reviewable.
 
 **1a. Core types** (no behaviour change; nothing uses them yet)
-- [ ] `ContentRegistry<T>` in Core (last registration wins, logs replacements with both origins).
-- [ ] `ContentKind<T>` / `IContentKind` and `ContentResolver` in Core.
-- [ ] `ContentPointer.Script` and the exactly-one-field rule.
-- [ ] Tests for the registry, the resolver and pointer shapes.
+- [x] `ContentRegistry<T>` in Core (last registration wins, logs replacements with both origins).
+- [x] `ContentKind<T>` with `TryResolve` and caching in Core. `ContentResolver` folded into the kind; `IContentKind` moved to 1c, where the loader first needs it.
+- [x] `ContentPointer.Script`, `ScriptSource`, and the exactly-one-field rule (enforced by `TryResolve`; existing callers move to it in 1d–1f).
+- [x] Tests for the registry, the kind's resolution and caching, and pointer shapes.
 
 **1b. Datapack layout** (ids only)
 - [ ] Namespace-folder layout in `ModRepository` (D11); `SourceModId` on `ModContentResult`.
 - [ ] Move vanilla, test mod and server/client content; update id references.
 
 **1c. Kind loading** (loading path only)
-- [ ] `ContentKindLoader` and two-pass loading in `SessionRuntime`: all `OnLoad` calls, then the content pass.
+- [ ] `IContentKind`, `ContentKindLoader` and two-pass loading in `SessionRuntime`: all `OnLoad` calls, then the content pass.
 - [ ] Vanilla kinds: `attacks`, `rules`, `ability_types`, `cards`, with `Prepare` callbacks. Remove the four `Register*` loaders and the `CompoundTag` registries in `CardWarsDefinitions`.
 - [ ] Tests: content replaces content in load order, C# replaces C#, content replaces C#, C# can't replace content, cross-namespace override file, kind without script support.
 
 **1d. Behaviours kind**
-- [ ] `behaviours` kind replaces `RegistryFactory<ResourceId, IBehaviour>`; `Transaction` resolves through `ContentResolver`.
+- [ ] `behaviours` kind replaces `RegistryFactory<ResourceId, IBehaviour>`; `Transaction` resolves through the kind.
 - [ ] Rename C# behaviour ids (4.1) and update card references.
 
 **1e. Functions kind**
