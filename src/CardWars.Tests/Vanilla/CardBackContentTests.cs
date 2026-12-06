@@ -10,7 +10,7 @@ public sealed class CardBackContentTests
 	public void EveryCardDefinition_HasItsTypeBack()
 	{
 		var root = FindRepositoryRoot();
-		var cardsRoot = Path.Combine(root, "gamedata", "mods", "cardwars", "content", "battle", "cards");
+		var cardsRoot = Path.Combine(root, "gamedata", "mods", "cardwars", "content", "battle", "cardwars", "cards");
 
 		foreach (var path in Directory.EnumerateFiles(cardsRoot, "*.json", SearchOption.AllDirectories))
 		{
@@ -42,6 +42,7 @@ public sealed class CardBackContentTests
 			"cardwars",
 			"content",
 			"battle",
+			"cardwars",
 			"assets",
 			"texture",
 			"cards",

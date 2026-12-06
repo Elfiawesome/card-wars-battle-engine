@@ -156,7 +156,7 @@ public class ModRepository
 					_logger.Error($"Failed to load dll assembly for '{dllPath}': {ex.Message}");
 				}
 			}
-			
+
 		}
 	}
 
@@ -196,16 +196,27 @@ public class ModRepository
 
 		var data = new List<ModContentResult>();
 		var assets = new List<ModContentResult>();
+		var idsByMod = new Dictionary<(string ModId, ResourceId Id, string Extension), ModContentResult>();
+		var latestById = new Dictionary<ResourceId, ModContentResult>();
 
-		foreach (var modId in _loadOrder)
+		for (var loadOrder = 0; loadOrder < _loadOrder.Count; loadOrder++)
 		{
+			var modId = _loadOrder[loadOrder];
 			var mod = _mods[modId];
 			foreach (var contentPath in mod.Manifest.ContentPaths)
 			{
 				var rootDir = mod.RootPath.Combine(contentPath).Combine(contentRoot);
 				if (!rootDir.Exists) continue;
 
-				LoadContentFiles(modId, rootDir, assetRoot, data, assets);
+				LoadContentFiles(
+					modId,
+					loadOrder,
+					rootDir,
+					assetRoot,
+					data,
+					assets,
+					idsByMod,
+					latestById);
 			}
 		}
 
@@ -215,38 +226,61 @@ public class ModRepository
 		return result;
 	}
 
-	private static void LoadContentFiles(
+	private void LoadContentFiles(
 		string modId,
+		int loadOrder,
 		StoragePath rootDir,
 		string? assetRoot,
 		List<ModContentResult> data,
-		List<ModContentResult> assets)
+		List<ModContentResult> assets,
+		Dictionary<(string ModId, ResourceId Id, string Extension), ModContentResult> idsByMod,
+		Dictionary<ResourceId, ModContentResult> latestById)
 	{
 		foreach (var (filePath, relPath) in rootDir.Walk())
 		{
 			var parts = filePath.SplitPath(relPath);
-			var isAsset = false;
-			var idPath = relPath;
-			if (assetRoot is { } assetFolder && parts.Length > 1 && parts[0] == assetFolder)
+			if (parts.Length < 2)
 			{
-				isAsset = true;
-				idPath = relPath[(assetFolder.Length + 1)..];
+				_logger.Warn($"Ignoring namespaced content [{modId}] [{relPath}]: expected <namespace>/...");
+				continue;
 			}
 
-			var idParts = isAsset ? parts[1..] : parts;
+			var contentNamespace = parts[0];
+			var contentParts = parts[1..];
+			var isAsset = assetRoot is { } assetFolder
+				&& contentParts.Length > 1
+				&& contentParts[0] == assetFolder;
+			var idParts = isAsset ? contentParts[1..] : contentParts;
 			if (idParts.Length == 0) continue;
 
+			var idPath = filePath.JoinPath([.. idParts]);
 			var dir = filePath.GetDirectoryName(idPath);
 			var stem = filePath.GetFileNameWithoutExtension(idPath);
 			var sanePath = dir.Length > 0 ? filePath.JoinPath(dir, stem) : stem;
 			var category = idParts.Length > 1 ? idParts[..^1] : [];
+			var id = new ResourceId(contentNamespace, sanePath);
 
 			var result = new ModContentResult
 			{
-				Id = new ResourceId(modId, sanePath),
+				Id = id,
 				FilePath = filePath,
-				Category = category
+				Category = category,
+				SourceModId = modId,
+				Namespace = contentNamespace,
+				RelativePath = idPath,
+				LoadOrder = loadOrder
 			};
+
+			var extension = filePath.Extension;
+			// This should never happen, and if it does, the dev is just stoopid lol
+			// if (idsByMod.ContainsKey((modId, id, extension)))
+			// 	throw new InvalidOperationException($"Mod [{modId}] has duplicate content id [{id}] with extension [{extension}] at [{relPath}]");
+
+			if (latestById.TryGetValue(id, out var previous) && previous.SourceModId != modId)
+				_logger.Info($"Content override [{id}] from [{previous.SourceModId}] to [{modId}]");
+
+			idsByMod[(modId, id, extension)] = result;
+			latestById[id] = result;
 
 			if (isAsset)
 			{
@@ -269,6 +303,11 @@ public class ModContentResult
 	public required ResourceId Id;
 	public required StoragePath FilePath;
 	public required string[] Category;
+	public string SourceModId = "";
+	public string Namespace = "";
+	public string RelativePath = "";
+	public int LoadOrder;
+	public string Extension => FilePath.Extension;
 
 	public Stream OpenStream() => FilePath.OpenRead();
 	public string ReadAllText() => FilePath.ReadAllText();

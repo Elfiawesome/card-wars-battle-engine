@@ -11,7 +11,7 @@ public sealed class SpellContentTests
 	public void BandageDefinition_ParsesTargetFilter()
 	{
 		var root = FindRepositoryRoot();
-		var path = Path.Combine(root, "gamedata", "mods", "cardwars", "content", "battle", "cards", "spells", "bandage.json");
+		var path = Path.Combine(root, "gamedata", "mods", "cardwars", "content", "battle", "cardwars", "cards", "spells", "bandage.json");
 		var tag = TestBootstrap.DataTags.Deserialize<DataTag>(File.ReadAllText(path));
 
 		var compound = Assert.IsType<CompoundTag>(tag);

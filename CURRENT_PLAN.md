@@ -48,7 +48,7 @@ These are non-negotiable design constraints.
 3. C# registrations, JSON definitions, and CWS definitions all participate in the same mod load order.
 4. A later loaded mod overrides an earlier loaded provider for the same content ID.
 5. Source type does not imply precedence. C# does not automatically beat data, and data does not automatically beat C#.
-6. Within one mod, duplicate IDs are a load error. Cross-mod collisions are intentional overrides and are logged.
+6. Within one mod, duplicate IDs with the same file extension are a load error. Different extensions may coexist and are selected by the consumer. Cross-mod collisions are intentional overrides and are logged.
 7. Replacement is the default override behaviour. Domain-specific append/merge semantics are implemented by that domain, not by the generic loader.
 8. `.json` and `.cws` files in the same content category must produce the same typed runtime definition.
 9. CWS compiles into the existing `IExpression`/`IInstruction` AST; do not create a second evaluator.
@@ -120,7 +120,7 @@ for each mod in load order:
 
 The exact within-mod order should be fixed and documented. The recommended policy is:
 
-- same mod registering the same ID more than once: error
+- same mod registering the same ID and extension more than once: error
 - later mod registering an existing ID: override and log both sources
 
 The load metadata must be preserved for diagnostics:
@@ -129,7 +129,7 @@ The load metadata must be preserved for diagnostics:
 ResourceId
 SourceModId
 LoadOrder
-ContentOrigin (Code / Json / Cws)
+ContentExtension
 RelativePath
 ```
 
@@ -148,7 +148,7 @@ public sealed class ModContentResult
     public required string[] Category;
     public required string RelativePath;
     public required int LoadOrder;
-    public required ContentOrigin Origin;
+    public required string Extension;
     public required StoragePath FilePath;
 }
 ```
@@ -167,7 +167,7 @@ public sealed record ContentProvider<T>(
     T Value,
     string SourceModId,
     int LoadOrder,
-    ContentOrigin Origin
+    string Extension
 );
 ```
 
@@ -366,7 +366,7 @@ Tasks:
 - Change `ModRepository` path parsing to require `content/<root>/<namespace>/...`.
 - Strip the namespace from `Category`.
 - Build `ResourceId` from the folder namespace.
-- Add `SourceModId`, `LoadOrder`, and origin metadata.
+- Add `SourceModId`, `LoadOrder`, and file-extension metadata.
 - Update battle assets to `<namespace>/assets/...`.
 - Update client pack handling if needed.
 - Migrate `cardwars` and `test_mod` content to the new layout.
@@ -376,7 +376,7 @@ Acceptance:
 
 - A test mod can override a vanilla card by using the same namespace and relative path.
 - Content from a later mod wins.
-- Duplicate IDs within one mod fail with a clear error.
+- Duplicate IDs with the same extension within one mod fail with a clear error.
 - Assets resolve through their namespaced resource IDs.
 - No legacy path fallback exists.
 
@@ -386,7 +386,7 @@ Tasks:
 
 - Introduce typed provider registries for behaviours, attacks, conditions, expressions, and functions.
 - Register C# providers through the same load-order-aware path as content.
-- Add content-first/domain-specific resolution through `ContentPointer`.
+- Add domain-specific resolution through `ContentPointer`, with precedence determined by provider load order.
 - Update `Transaction`, `AttackResolver`, and `HeroLoseConditionEvaluator`.
 - Add provider-source and override logs.
 - Ensure registries remain session-owned.
@@ -404,7 +404,7 @@ Tasks:
 
 - Add a content-category loader that accepts `.json` and `.cws`.
 - Compile both into the same typed definitions.
-- Reject duplicate IDs within one mod.
+- Reject duplicate IDs with the same extension within one mod; consumers choose between supported extensions.
 - Add shared compile/parse cache.
 - Add tests for JSON/CWS parity.
 
@@ -478,14 +478,14 @@ Acceptance:
 
 - `ModRepository` currently loads all content before some code registration; the new load-order guarantee requires restructuring this pipeline.
 - Existing expression/instruction types live in the battle-engine data-driven layer; CWS compiler placement must not create a client or Godot dependency.
-- Provider override ordering can become confusing; logs must always identify source mod, load order, and origin.
+- Provider override ordering can become confusing; logs must always identify source mod, load order, and file extension.
 - Inline scripts can bypass load-time validation if not compiled at an appropriate boundary; cache and validate deterministically.
 - C# fast-path providers and content definitions need one common resolution model, or precedence will become inconsistent.
 - DataTag reflection parsing remains a performance risk if cached definitions are not reused.
 
 ## Open Decisions for Veto
 
-1. Same-mod duplicate IDs: fail the mod load, or define a fixed within-mod order?
+1. Same-mod duplicate IDs with the same extension: fail the mod load, or define a fixed within-mod order?
    Recommendation: fail.
 2. Should `.cws` be allowed for expressions, conditions, functions, behaviours, and inline wrappers, or only some categories initially?
    Recommendation: expressions/conditions/functions/behaviours; cards remain JSON.
@@ -521,3 +521,9 @@ The plan is complete only when:
 - performance is measured
 - no legacy path remains
 - docs match the implementation
+
+## Current Progress
+
+- Phase 0 (baseline/docs) complete.
+- Phase 1 (mandatory namespaced content, load-order metadata, same-mod duplicate errors, content migration) complete.
+- Build, 141 tests, headless startup, and an integrated battle load pass.
