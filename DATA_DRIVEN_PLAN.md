@@ -1,83 +1,135 @@
-# Data-Driven Logic Plan
+# Data-Driven Content Plan
 
-Status: **draft for review**. Nothing here is implemented yet. Items marked **[DECIDE]** need an answer before the phase that depends on them starts.
+Status: **draft v2 for review**. Nothing here is implemented yet. v2 applies the D1–D10 answers and generalises pointers to all content kinds. The new open decisions are D11–D13 (section 0.2).
 
-Goal: any piece of game logic (a behaviour, or an expression such as a target filter or win condition) can come from any source: C#, inline JSON, a JSON file, an inline script, or a script file. Every source compiles down to the same runtime objects. Logic slots in content all use one pointer format.
+Goal: any piece of content (a behaviour, an expression or function, an attack, a rules set, and future systems) can come from any source the content kind supports: C#, inline JSON, a JSON file, an inline script, or a script file. Every source becomes the same runtime object. Every slot in content uses one pointer format. Any mod can override any entry by id, using mod load order.
+
+---
+
+## 0. Decisions
+
+### 0.1 Settled
+
+| # | Decision |
+|---|---|
+| D1 | One id space per kind. C# registrations and content files share it. A later mod (in load order) overrides an earlier one with the same id, whatever the source. Example: vanilla registers C# `cardwars:spells/heal`, and a mod that depends on vanilla ships `heal.cws` under the `cardwars` namespace to replace it. |
+| D2 | Inline `{ "script": "..." }` pointers are supported. They use the same compiler as `.cws` files. |
+| D3 | The script file extension is `.cws`. |
+| D4 | Folder routing for game kinds lives in **vanilla**. Core provides the generic machinery (kinds, pointers, the load-ordered registry, the compiler). A mod that builds a whole new system registers its own kinds without needing vanilla. |
+| D5 | Parameterised calls are in v1 (section 7). |
+| D6 | Validation failures reject the entry and loading continues. Free variables are errors, except globals. |
+| D7 | Script syntax can be extended by mods. Operator, keyword and alias tables are public registries that any mod registers into. |
+| D8 | The hero lose condition becomes a content file. `IEntityCondition` is removed. |
+| D9 | Short type aliases are in v1, for example `unit_slot` → `cardwars:battle/entity/unit_slot`. |
+| D10 | Unit targeting comes from the active rules, in phase 1. |
+
+### 0.2 Open
+
+| # | Question | Proposed |
+|---|---|---|
+| D11 | How does a mod place a file under another mod's namespace (needed for D1 overrides)? | Namespace folder plus kind folder, Minecraft style. Ids drop the kind folder. See section 4.2. |
+| D12 | Should named expressions and C# functions be one kind (`functions`), with a single `call` expression and no separate `ref`? | Yes. See section 7. |
+| D13 | How does an override replace a C# entry with content, or content with C#, when `OnLoad` call order differs from mod load order? | Registry entries record the source mod's load index, and the higher index wins. See section 4.3. |
 
 ---
 
 ## 1. Where we are today
 
-### 1.1 Two kinds of logic
+### 1.1 Slots in content
 
-| Kind | Runtime type | Built from |
-|---|---|---|
-| Behaviour | `IBehaviour` (C# `Behaviour<TEvent>` or `ScriptBehaviour`) | `BehaviourDefinition` → `EventHook`/`InputHook` → `IInstruction` tree |
-| Expression | `IExpression` tree evaluated by `ScriptContext.Evaluate` | `script/expression/*` record structs with `_type` |
-
-### 1.2 Logic slots in content
-
-| Slot | Location | Current value type | Resolved by |
+| Slot | Location | Current value | Resolved by |
 |---|---|---|---|
-| `intrinsic_behaviours[]` | card | `ContentPointer` | `Transaction.InstantiateBehaviour` |
-| `abilities[].behaviour` | card | `ContentPointer` | `Transaction.InstantiateBehaviour` |
-| `target_filter` | card | bare `IExpression` | `CardTargetFilterEvaluator.GetFilter` |
+| `intrinsic_behaviours[]` | card | `ContentPointer` | `Transaction.InstantiateBehaviour` (C# factory or inline definition) |
+| `abilities[].behaviour` | card | `ContentPointer` | same |
+| `target_filter` | card | bare `IExpression` | `CardTargetFilterEvaluator` |
 | `lose_condition` | hero card | `ContentPointer` (C# `IEntityCondition` or inline `IExpression`) | `HeroLoseConditionEvaluator` |
-| `unit_target_filter` | rules | bare `IExpression` | copied into unit cards at load (`VanillaMod.RegisterCardDefinitions`) |
+| `unit_target_filter` | rules | bare `IExpression` | copied into unit cards at load |
 | `win_condition` | rules | bare `IExpression` | `WinConditionEvaluator` |
-| `ba_atk`, `sp_atks[]` | card | `ContentPointer` → `AttackDefinition` | `AttackResolver` (data, not logic; listed for consistency) |
+| `ba_atk`, `sp_atks[]` | card | `ContentPointer` (JSON file or inline) | `AttackResolver` |
+| `ability_type` | card ability | plain id | display only |
 
-### 1.3 Problems this plan fixes
+### 1.2 Problems
 
-1. **`resource` means something different everywhere.** For behaviours it means the C# factory, for attacks a JSON file, and for lose conditions a C# `IEntityCondition`. A behaviour cannot live in its own JSON file.
-2. **Expressions don't use pointers.** `target_filter`, `unit_target_filter` and `win_condition` must be inline. They can't be shared or overridden by id.
-3. **No reuse.** One expression can't refer to another named expression.
-4. **Two C# condition systems.** `IEntityCondition` duplicates what an expression does.
-5. **Errors show up late and quietly.** An unknown expression evaluates to `NullTag`, an unknown instruction ends its block, an unbound variable is null, and parse errors are only logged when the logic first runs.
-6. **Re-parsing.** `target_filter` is parsed on every `CanTarget`/`ResolveTargets` call and behaviours on every event dispatch.
-7. **`call` ignores argument names.** `CallExpression` evaluates arguments in dictionary order and passes a positional list.
-8. **Unit targeting is frozen at load.** Only `rules/default` is used, and the filter is copied into card data once.
-9. **JSON is verbose.** The Bandage `target_filter` is about 55 lines of JSON for one line of logic.
+1. `resource` means something different for each slot: C# factory, JSON file, or C# condition.
+2. Expressions can't be pointed at, shared, or overridden.
+3. One expression can't reuse another. `call` only reaches C# functions, and none are registered.
+4. `IEntityCondition` duplicates what an expression already does.
+5. Failures are silent and happen late. Unknown expressions return `NullTag`, unknown instructions end their block, unbound variables are null, and parse errors are only logged when used.
+6. `target_filter` is re-parsed on every call, and behaviour definitions on every dispatch.
+7. `call` ignores argument names and passes values in dictionary order.
+8. The unit target filter is frozen from `rules/default` at load time.
+9. A mod can't put content under another mod's namespace, so content can't override vanilla content today. Ids always come from the mod that owns the file.
+10. Registration order is `OnLoad` call order, not mod load order. Vanilla's `OnLoad` processes every mod's content files, so a DLL mod's C# registration made later always beats an earlier content override, even when the content mod loads after it.
+11. JSON logic is verbose. The Bandage filter is about 55 lines for one line of logic.
 
 ---
 
-## 2. Core model
+## 2. Content kinds
 
-Three separate ideas:
+### 2.1 Idea
 
-- **Slot**: a place in content where logic plugs in (`target_filter`, `win_condition`, `intrinsic_behaviours[i]`).
-- **Contract**: what a slot expects. That is the kind (behaviour or expression), the variables it binds, and what the result means.
-- **Source**: where the logic comes from (C#, inline JSON, JSON file, inline script, script file).
+A **content kind** is a named category of content with its own registry. Pointers, file loading, overrides and validation all work per kind, and nothing in them is specific to behaviours or expressions.
 
-Rule: **any source can fill any slot, as long as it matches the slot's kind and contract.**
+| Kind | Value stored | Sources supported |
+|---|---|---|
+| `behaviours` | `Func<IBehaviour>` factory | C#, inline JSON, `.json`, inline script, `.cws` |
+| `functions` | `IDataDrivenFunction` | C#, inline JSON, `.json`, inline script, `.cws` |
+| `attacks` | `AttackDefinition` | C#, inline JSON, `.json` |
+| `rules` | `GameRulesDefinition` | C#, `.json` |
+| `ability_types` | `AbilityTypeDefinition` (or `CompoundTag` until a type exists) | `.json` |
+| `cards` | `CompoundTag` (vanilla preprocesses it) | `.json` |
 
+A kind only supports `script` if it has a script front end. Attacks have none, so `{ "script": ... }` in an attack slot is a load error. Adding an attack DSL later only means giving the `attacks` kind a script parser. Pointers and loading don't change.
+
+Future systems, such as status effects, quests or world events, register a new kind and get pointers, file loading, overrides and validation without new infrastructure. Data kinds can contain logic slots: a `status_effects` definition can have an `on_apply` behaviour pointer and a `stacks_when` function pointer. Pointers nest.
+
+### 2.2 Core types (`CardWars.Core`)
+
+```csharp
+public sealed class ContentKind<T>(ResourceId id, string folder) where T : notnull
+{
+	public ResourceId Id { get; } = id;
+	public string Folder { get; } = folder;                 // e.g. "behaviours"
+	public LoadOrderedRegistry<T> Entries { get; } = new();
+	public Func<CompoundTag, T>? FromDefinition { get; init; } // inline "definition" and .json files
+	public Func<ScriptSource, T>? FromScript { get; init; }    // inline "script" and .cws files; null = unsupported
+}
 ```
-            source                       compile/parse            runtime
- ┌────────────────────────┐
- │ C# registered          │──────────────────────────────┐
- │ inline JSON definition │── FromTag ──────────────────┐ │
- │ JSON file              │── FromTag ──────────────────┤ ├──► IBehaviour / IExpression
- │ inline script          │── ScriptCompiler → tag ─────┤ │
- │ script file            │── ScriptCompiler → tag ─────┘ │
- └────────────────────────┘                               │
-                                               (C# skips compile)
+
+- `ContentKind<T>` and `LoadOrderedRegistry<T>` live in `CardWars.Core`, next to `ContentPointer`, so server and client content can use them later.
+- The battle engine keeps its kinds on `BattleEngineRegistry`.
+- `ScriptSource(ResourceId? ContentId, string Text)` carries the origin for diagnostics.
+
+### 2.3 Pointer resolution
+
+One generic resolver handles every kind:
+
+```csharp
+public sealed class ContentResolver(Logger logger)
+{
+	public T? Resolve<T>(ContentKind<T> kind, ContentPointer pointer);
+}
 ```
 
-The script language is a **front end only**. The compiler outputs the same `CompoundTag` tree with `_type` that a person would write by hand. The runtime, handlers and `DataTag` mapping stay the same, so scripts and JSON always behave the same way.
+| Pointer field | Result |
+|---|---|
+| `resource` | `kind.Entries.Get(id)`, looked up when resolved, so overrides and reloads apply |
+| `definition` | `kind.FromDefinition(tag)`, cached by tag reference (`ConditionalWeakTable`) |
+| `script` | `kind.FromScript(source)`, cached by source string |
+
+An unsupported field for the kind is an error. Validation catches it at load (section 8).
+
+The slot defines the kind, and the pointer never names it. `target_filter` is always a `functions` pointer, and `ba_atk` is always an `attacks` pointer.
 
 ---
 
 ## 3. Pointer format
 
-### 3.1 Shape
-
-`ContentPointer` gains one field:
-
 ```csharp
 public readonly record struct ContentPointer(
-	[property: DataTag("resource")] ResourceId? Resource = null,     // by id: C#, JSON file, or script file
-	[property: DataTag("definition")] CompoundTag? Definition = null, // inline JSON
-	[property: DataTag("script")] string? Script = null);            // inline script source
+	[property: DataTag("resource")] ResourceId? Resource = null,
+	[property: DataTag("definition")] CompoundTag? Definition = null,
+	[property: DataTag("script")] string? Script = null);
 ```
 
 ```jsonc
@@ -86,147 +138,184 @@ public readonly record struct ContentPointer(
 { "script": "candidate is unit_slot and candidate.holding_card_id == null" }
 ```
 
-**Exactly one field must be set.** Zero or more than one is a load error. This replaces today's "resource wins" behaviour, in line with "no multiple fallbacks".
+**Exactly one field must be set.** This replaces today's "resource wins" behaviour.
 
-### 3.2 One id space per kind
+Every slot takes the pointer object. There is no bare-string shorthand.
 
-`resource` looks up **one registry per kind**. C# registrations, JSON files and script files all register into that same registry.
+### 3.1 Slots after the change
 
-- Card authors don't know or care how `cardwars:spells/heal` is implemented.
-- Converting a C# spell to a script means deleting the C# registration and adding a file with the same id. No card JSON changes. This is the CURRENT_PLAN conversion path.
-- A content mod overrides any vanilla logic, C# or data, by registering the same id later in load order. Registries already overwrite by id.
-- Two sources for the same id **in the same mod** (for example `heal.json` and `heal.cws`) is a load error.
-
-**[DECIDE] D1** One id space (proposed), or separate keys such as `builtin` / `file` / `script_file`?
-
-### 3.3 Shorthand
-
-**[DECIDE] D2** Should a slot also accept a bare string as shorthand for `{ "script": "..." }`?
-- Proposed: **no**. Every slot always takes the pointer object. One shape, no special cases, which fits "Simple Design". It costs an extra `{ "script": ... }` wrapper.
-
-### 3.4 Slots after the change
-
-| Slot | New value | Kind | Contract |
-|---|---|---|---|
-| `intrinsic_behaviours[]` | pointer | behaviour | behaviour |
-| `abilities[].behaviour` | pointer | behaviour | behaviour |
-| `target_filter` | pointer | expression | `target_filter` |
-| `lose_condition` | pointer | expression | `entity_condition` |
-| `unit_target_filter` (rules) | pointer | expression | `target_filter` |
-| `win_condition` (rules) | pointer | expression | `win_condition` |
-
-This changes the content format. All vanilla JSON gets migrated in the same phase. There is no backwards-compatible "bare expression" path.
-
----
-
-## 4. Registries and resolution
-
-### 4.1 Behaviours
-
-`BattleEngineRegistry.Behaviours` (`RegistryFactory<ResourceId, IBehaviour>`) stays the single behaviour registry.
-
-- Add `Register(ResourceId id, Func<IBehaviour> factory)` next to the existing `Register<TT>()`.
-- Data-driven behaviours register as `() => new ScriptBehaviour(definition, dataDriven)`, with `definition` parsed **once** at load.
-- `Transaction.InstantiateBehaviour` keeps its current shape and resolves through a shared `LogicResolver` (4.3).
-
-### 4.2 Expressions
-
-New `DataDrivenRegistry.Expressions : Registry<ResourceId, IExpression>`.
-
-- Files under `expressions/` register their parsed or compiled tree.
-- C# can register a named expression instance directly, for example `Expressions.Register(id, new SomeExpression(...))`.
-- Custom C# expression **types** still use the existing path: a DLL mod adds a `[DataTagType]` record and an `IExpressionHandler<T>`. Nothing new is needed for that.
-
-`IEntityCondition` and `EntityConditions` get **removed**. `HeroHrtLoseCondition` becomes the content file `expressions/hero/hrt_depleted.cws` containing `self.hrt <= 0`, and keeps the id `cardwars:hero_lose_conditions/hrt` via its path, or gets a new id (see D8).
-
-### 4.3 LogicResolver
-
-One class in `CardWars.BattleEngine` resolves pointers for both kinds:
-
-```csharp
-public sealed class LogicResolver(BattleEngineRegistry registry)
-{
-	public IBehaviour? ResolveBehaviour(ContentPointer pointer);
-	public IExpression? ResolveExpression(ContentPointer pointer);
-}
-```
-
-| Pointer | Behaviour | Expression |
+| Slot | Kind | Contract |
 |---|---|---|
-| `resource` | `Behaviours.Create(id)` | `RefExpression(id)` (looked up when evaluated, so overrides and reloads apply) |
-| `definition` | `FromTag<BehaviourDefinition>` → `ScriptBehaviour` | `FromTag<IExpression>` |
-| `script` | compile (behaviour grammar) → tag → as `definition` | compile (expression grammar) → tag → as `definition` |
+| `intrinsic_behaviours[]`, `abilities[].behaviour` | `behaviours` | behaviour |
+| `target_filter`, `unit_target_filter` (rules) | `functions` | `target_filter` |
+| `lose_condition` | `functions` | `entity_condition` |
+| `win_condition` (rules) | `functions` | `win_condition` |
+| `ba_atk`, `sp_atks[]` | `attacks` | none (data) |
 
-**Caching.** Inline `definition` and `script` results are cached in the resolver, keyed by the `CompoundTag` reference (`ConditionalWeakTable`) and by source string respectively. That fixes the re-parse problem without changing how card data is stored. Card data stays a plain `DataTag`, so state sync to clients doesn't change.
-
-All call sites move to the resolver: `Transaction.InstantiateBehaviour`, `CardTargetFilterEvaluator`, `HeroLoseConditionEvaluator`, `WinConditionEvaluator`.
-
----
-
-## 5. Content files
-
-### 5.1 Layout
-
-```
-content/battle/
-  behaviours/
-    spells/heal.cws              -> cardwars:behaviours/spells/heal
-    spells/multi_stage.json      -> cardwars:behaviours/spells/multi_stage
-  expressions/
-    targeting/own_unit_slot.cws  -> cardwars:expressions/targeting/own_unit_slot
-    hero/hrt_depleted.cws        -> cardwars:expressions/hero/hrt_depleted
-```
-
-- The **folder** decides the kind: `behaviours/` or `expressions/`.
-- The **extension** decides the parser: `.json` → `FromTag`, `.cws` → `ScriptCompiler`.
-- `ModRepository` already strips extensions when building ids, so no loader change is needed. `VanillaMod.OnLoad` adds the two category routes next to `rules`, `attacks` and the rest.
-
-**[DECIDE] D3** File extension for scripts. Proposed `.cws` ("Card Wars Script").
-
-**[DECIDE] D4** Should the folder routing for `behaviours/` and `expressions/` live in **core** (`CardWars.BattleEngine`), so every mod gets it without depending on vanilla? Proposed: **yes**, because logic loading is engine-level and not vanilla content. `VanillaMod` keeps routing its own categories.
-
-### 5.2 JSON file shapes
-
-```jsonc
-// behaviours/spells/multi_stage.json  (a BehaviourDefinition)
-{ "_type": "cardwars:script/behaviour", "priority": 0, "on_event": [...], "on_input": [...] }
-
-// expressions/targeting/own_unit_slot.json  (a single IExpression)
-{ "_type": "cardwars:script/expression/and", "left": ..., "right": ... }
-```
+Card `ability_type` and deck card lists stay **plain ids**, resolved in the named kind. Inline values don't make sense there, so they aren't pointers. The rule: a slot is a pointer when inline content makes sense, and a plain id otherwise.
 
 ---
 
-## 6. Reuse: the `ref` expression
+## 4. Ids, overrides, load order
 
-New core expression `script/expression/ref { id: ResourceId }`, written as `@id` in scripts.
+### 4.1 Id convention
+
+The id is `<namespace>:<path inside the kind folder>`. The kind folder is **not** part of the id, because each kind has its own registry. This matches how asset ids already drop the `assets/` folder (`cardwars:texture/...`), and how Minecraft datapacks work.
+
+| File | Kind | Id |
+|---|---|---|
+| `cardwars/behaviours/spells/heal.cws` | behaviours | `cardwars:spells/heal` |
+| `cardwars/functions/targeting/own_unit_slot.cws` | functions | `cardwars:targeting/own_unit_slot` |
+| `cardwars/attacks/pierce.json` | attacks | `cardwars:pierce` |
+| `cardwars/rules/default.json` | rules | `cardwars:default` |
+| `cardwars/cards/spells/bandage.json` | cards | `cardwars:spells/bandage` |
+
+C# registrations use the same ids. The current C# behaviours are renamed:
+
+| Today | New |
+|---|---|
+| `cardwars:heal_unit_spell_behaviour` | `cardwars:spells/heal` |
+| `cardwars:multi_stage_unit_spell_behaviour` | `cardwars:spells/multi_stage` |
+| `cardwars:summon_unit_card_to_unit_slot_behaviour` | `cardwars:units/summon_to_slot` |
+| `cardwars:test_ability` | `cardwars:test/ability` |
+| `cardwars:hero_lose_conditions/hrt` (C#) | `cardwars:hero/hrt_depleted` (functions file) |
+
+The same id can exist in two kinds, for example a `cardwars:spells/bandage` card and a `cardwars:spells/bandage` behaviour. The slot's kind makes it unambiguous.
+
+### 4.2 Folder layout **[D11]**
+
+The namespace becomes a folder inside each content root:
 
 ```
-// cards/spells/bandage target_filter
-@targeting/own_unit_slot and candidate.holding_card_id != null
+gamedata/mods/<mod>/content/battle/
+  <namespace>/
+    assets/...            (asset ids, unchanged: <ns>:texture/...)
+    behaviours/...
+    functions/...
+    attacks/...
+    rules/...
+    ability_types/...
+    cards/...
 ```
 
-- Evaluates `Expressions.Get(id)` in the **caller's** scope. Bindings pass through, and there are no parameters in v1.
-- Unknown id: load-time error from validation (section 7). At runtime it logs an error and returns `NullTag`.
-- Cycles (`a → b → a`) are a load-time error.
+Vanilla moves from `content/battle/cards/...` to `content/battle/cardwars/cards/...`. An override mod that depends on vanilla ships:
 
-Behaviours don't need `ref`. They're already reused by pointing several cards at the same `resource`.
+```
+gamedata/mods/my_balance_mod/content/battle/
+  cardwars/behaviours/spells/heal.cws      -> overrides cardwars:spells/heal
+  my_balance_mod/cards/spells/big_heal.json -> new card my_balance_mod:spells/big_heal
+```
 
-**[DECIDE] D5** Parameterised refs, for example `@targeting/slot(owner: player)`? Proposed: **not in v1**. Add them later as `ref` with an `arguments` map that declares the arguments in a new scope.
+Changes:
+- `ModRepository.LoadContentFiles` takes the namespace from the first folder instead of from the mod id, and adds `SourceModId` to `ModContentResult`.
+- `ModContentResult.Category` starts after the namespace. The asset folder check moves down one level.
+- `ModRepository` is shared, so this applies to all content roots (`battle`, `server`, `client`). Server and client content move under `cardwars/` too, but keep their current id paths, because they don't use kinds yet.
 
----
+Rejected alternative: keep today's layout and add an `overrides/<namespace>/` folder. That gives two ways to place a file, against the "Simple Design" principle.
 
-## 7. Contracts and load-time validation
-
-### 7.1 Contracts
-
-A contract is registered data describing a slot:
+### 4.3 Load-ordered registry **[D13]**
 
 ```csharp
-public sealed record LogicContract(
-	ResourceId Id,
-	LogicKind Kind,                       // Behaviour | Expression
-	IReadOnlyList<ResourceId> Bindings);  // variables guaranteed to be bound
+public sealed class LoadOrderedRegistry<T> where T : notnull
+{
+	public RegisterResult Register(ResourceId id, T value, ContentSource source);
+	public T? Get(ResourceId id);
+}
+
+public readonly record struct ContentSource(string ModId, int LoadIndex, string Origin); // Origin: "C#" or file path
+```
+
+Rules:
+- A higher `LoadIndex` replaces a lower one, whatever the call order. This fixes problem 10.
+- The same `LoadIndex` twice is a load error, for example vanilla shipping both C# `spells/heal` and `heal.cws`. The first entry stays.
+- Each replacement is logged at info level with both origins, so override chains can be traced.
+
+Mods need to know their own identity when they register C#. `IBattleEngineMod.OnLoad` gains a `ModLoadContext { ModId, LoadIndex }` parameter, and `SessionRuntime` builds it from `ModRepository`'s load order. Content files get their `ContentSource` from `ModContentResult.SourceModId`.
+
+Bare ids still default to the `cardwars` namespace, as `ResourceId` parsing does today. That stays the same, but it means mod authors should write full ids for their own content.
+
+---
+
+## 5. Kind loading
+
+Vanilla registers its kinds in `OnLoad` and calls a core helper for each:
+
+```csharp
+ContentKindLoader.Load(kind, modContents, dataTags, logger);
+```
+
+The helper:
+1. selects files whose `Category[0] == kind.Folder`;
+2. picks the parser by extension: `.json` → `FromDefinition`, `.cws` → `FromScript`;
+3. registers each entry with its `ContentSource`.
+
+Any other extension, or `.cws` for a kind without a script front end, is a load error.
+
+Vanilla keeps its kind-specific preprocessing as a step after loading:
+- cards: `card_type`, intrinsic behaviours, `lose_condition` default;
+- rules: no more `DefaultUnitTargetFilter` copy (section 10).
+
+The four existing `Register*` methods in `VanillaMod` are replaced by kind registrations.
+
+---
+
+## 6. Behaviours
+
+- The `behaviours` kind stores factories. C# entries are `() => new HealUnitSpellBehaviour()`. Data entries are `() => new ScriptBehaviour(definition, dataDriven)`, with `definition` parsed **once** at load.
+- `RegistryFactory<ResourceId, IBehaviour>` (`BattleEngineRegistry.Behaviours`) is replaced by the kind.
+- `Transaction.InstantiateBehaviour` resolves through `ContentResolver` and keeps the `ListeningEventType` check.
+
+---
+
+## 7. Functions **[D12]**
+
+### 7.1 One kind for named expressions and C# functions
+
+A named expression is a function with no declared parameters. A C# `IDataDrivenFunction` is also a function. Putting both in **one kind** means:
+
+- **One expression type:** the existing `call { function, arguments }`. There is no separate `ref`.
+- **One syntax:** `@id` or `@id(name: value, ...)`.
+- **Overrides work across sources (D1):** a mod can replace the C# `cardwars:math/min` with a script, or replace the script `cardwars:targeting/own_unit_slot` with C#.
+
+```csharp
+public interface IDataDrivenFunction
+{
+	DataTag Invoke(ScriptContext context, IReadOnlyDictionary<string, DataTag> arguments);
+}
+
+// Built by the functions kind for .json / .cws / inline content
+public sealed class ExpressionFunction(IExpression body) : IDataDrivenFunction { ... }
+```
+
+`ExpressionFunction.Invoke`:
+1. pushes a scope;
+2. declares each argument as a variable named `<default namespace>:<argument name>`;
+3. evaluates the body;
+4. pops the scope.
+
+The callee **sees the caller's bindings**, so `@targeting/own_unit_slot` can read `candidate` with no arguments.
+
+A slot that points at `{ "resource": id }` is a call to `id` with no arguments. Inline `definition` and `script` in a function slot become an anonymous `ExpressionFunction`.
+
+### 7.2 `call` fix
+
+`CallExpression` evaluates arguments by name into a dictionary. It no longer builds a positional list.
+
+### 7.3 Parameters
+
+- C# functions can declare `IReadOnlyList<string> Parameters`. Validation rejects unknown argument names for them.
+- Content functions don't declare parameters in v1. Validation checks each **use site**: the body is walked with the caller's contract bindings plus the argument names. A missing argument shows up as an unbound-variable error at that call. This catches real errors without a parameter syntax. It can't catch an extra, unused argument.
+
+Alternative if D12 is rejected: keep a separate `expressions` kind and a `ref { id, arguments }` expression type next to `call`. Behaviour would be the same, but there would be two concepts and two syntaxes, and C#/content overrides couldn't cross between them.
+
+---
+
+## 8. Contracts and load-time validation
+
+### 8.1 Contracts
+
+```csharp
+public sealed record LogicContract(ResourceId Id, IReadOnlyList<ResourceId> Bindings);
 ```
 
 | Contract | Bindings |
@@ -234,64 +323,59 @@ public sealed record LogicContract(
 | `target_filter` | `card`, `player`, `owner`, `self`, `candidate`, `state`, `vars` |
 | `win_condition` | `team`, `team_alive`, `alive_team_count`, `alive_player_count`, `alive_teams`, `state`, `vars` |
 | `entity_condition` | `self`, `owner`, `state`, `vars` |
-| behaviour `on_event` hook | `event`, `event_args`, `owner`, `self`, `state`, `vars` |
-| behaviour `on_input` hook | the event bindings plus `input`, `input_args`, `input_player` |
+| behaviour event hook | `event`, `event_args`, `owner`, `self`, `state`, `vars` |
+| behaviour input hook | event bindings plus `input`, `input_args`, `input_player` |
 
-The evaluators **declare exactly these bindings** using the contract as the single source of truth. The id constants stay in `ScriptBindings` / `TargetBindings` / `WinBindings`.
+- Contracts are registered (vanilla registers these). Each evaluator declares bindings from its contract, which is the single source of truth.
+- The `win/*` binding ids become flat (`cardwars:team`, ...), so scripts can use them as plain names.
 
-`win/*` bindings get renamed to flat ids (`cardwars:team`, …) so they're plain identifiers in scripts. The contract already scopes them, so the `win/` prefix adds nothing.
+### 8.2 Validation pass
 
-### 7.2 Validation pass
+After every mod's `OnLoad`, on server and client, validation checks:
 
-This runs after all mods load, on both server and client:
+1. Every pointer in every card and rules entry has exactly one field, the field is supported by the slot's kind, and the target resolves, parses or compiles.
+2. Every `_type` is registered and has a handler.
+3. No free variables: each `variable` is declared in a scope (`declare`, `for`, `for_each`, function arguments) or bound by the contract. Calls are followed with the caller's bindings plus the argument names. Global declarations (`is_global`) are skipped.
+4. Call targets exist, there are no call cycles, and C# argument names match their declared parameters.
+5. `construct` types, hook event types and hook input types exist.
+6. Script diagnostics from compilation (section 9.6).
 
-1. Every pointer in every card and rules definition resolves and parses or compiles.
-2. Every `_type` is registered and has a handler. This catches what are silent no-ops today.
-3. Free variables: walk the tree, follow `declare`/`for`/`for_each` scopes and `ref`s, and report any `variable` that is neither declared locally nor in the slot's contract bindings.
-4. `ref` targets exist and form no cycles.
-5. `call` functions exist in `Functions`.
-6. `construct` types exist.
-7. Event and input type ids in hooks exist.
+On failure, the entry is removed from its kind with an error log that includes the content id and, for scripts, the line and column. Loading continues.
 
-Errors include the content id, and for scripts the file, line and column (8.6).
-
-**[DECIDE] D6** Severity. Proposed:
-- Failures 1, 2, 4, 6 and 7 are **errors**. That content entry gets rejected with a log line, and loading continues.
-- Free variables (3) are **errors**, except names in a `global` namespace (8.3). Those are only known at runtime, from `GameState.GlobalScope`, so they're skipped.
-
-This covers the CURRENT_PLAN item "Validate spell definitions at load time: behavior exists, target filter parses".
+This covers the CURRENT_PLAN item "Validate spell definitions at load time".
 
 ---
 
-## 8. The script language
+## 9. Script language
 
-### 8.1 Principles
+### 9.1 Principles
 
-- Every construct maps 1:1 to an existing expression or instruction type. No runtime features exist only in scripts.
-- The **grammar is in core**. The **mapping from syntax to type ids is registered by vanilla.** Vanilla gets no special path, and a mod can register extra operators or keywords the same way (D7).
-- Any registered type stays reachable without new syntax through the generic node form (8.4), so DLL-mod expressions and instructions work in scripts immediately.
-- No new runtime semantics: no closures, no user-defined functions, no types.
+- Each construct maps 1:1 to a registered expression or instruction type. Scripts have no runtime semantics of their own.
+- The grammar engine (lexer, parser, emitter) lives in `CardWars.BattleEngine/Behaviour/DataDriven/Scripting/`, next to `ScriptBehaviour`.
+- **The tables are registries (D7).** `ScriptSyntax` holds:
+  - binary/unary operator → expression type id, with precedence;
+  - statement keyword → instruction type id;
+  - type alias → full type id.
+  
+  Vanilla registers its tables in `OnLoad`. Any mod can register more. Conflicts follow the load-index rule (4.3), and replacements are logged.
+- Any registered type can always be written in the generic `node` form (9.4).
+- Server and client both run `IBattleEngineMod.OnLoad` on the same content, so both compile scripts. No new project references are needed.
 
-### 8.2 Expressions (Pratt parser)
+### 9.2 Expressions (Pratt parser)
 
 | Syntax | Compiles to |
 |---|---|
 | `1`, `1.5`, `"text"`, `true`, `null` | `literal` |
 | `name`, `ns:name` | `variable` (bare name → default namespace) |
-| `a.b` | `member` |
-| `a[b]` | `index` |
+| `a.b`, `a[b]` | `member`, `index` |
 | `-a`, `not a` | `negate`, `not` |
-| `a * b`, `a / b`, `a % b`, `a + b`, `a - b` | arithmetic |
-| `==`, `!=`, `<`, `<=`, `>`, `>=` | comparison |
-| `a and b`, `a or b` | `and`, `or` |
-| `a ?? b` | `coalesce` |
-| `c ? a : b` | `conditional` |
-| `[a, b]` | `list` |
-| `{ key: a }` | `object` |
-| `a is type_id` | `is_entity_type` |
-| `fn(name: a)` | `call` |
-| `new type_id(name: a)` | `construct` |
-| `@id` | `ref` |
+| `* / %`, `+ -` | arithmetic |
+| `== != < <= > >=` | comparison |
+| `and`, `or`, `??`, `c ? a : b` | `and`, `or`, `coalesce`, `conditional` |
+| `[a, b]`, `{ key: a }` | `list`, `object` |
+| `a is type` | `is_entity_type` |
+| `new type(name: a)` | `construct` |
+| `@id`, `@id(name: a)` | `call` |
 | `( a )` | grouping |
 
 Precedence, from lowest to highest:
@@ -305,78 +389,71 @@ Precedence, from lowest to highest:
 7. `+ -`
 8. `* / %`
 9. unary `-`
-10. postfix `.` `[]` `()`
+10. postfix `.`, `[]`
 
-Type ids in `is` and `new` resolve against the default namespace, so `unit_slot` would be `cardwars:unit_slot`. That doesn't match the real id `cardwars:battle/entity/unit_slot`. Two options:
-- (a) write full paths, `candidate is battle/entity/unit_slot`;
-- (b) let vanilla register short aliases (`unit_slot` → `battle/entity/unit_slot`).
+The `@` token consumes a whole id (`ns:a/b/c`), so `/` inside an id is never read as division.
 
-**[DECIDE] D9** Proposed: **(a)** in v1. It's explicit and needs no alias table. Aliases can be added later without breaking anything.
+**Type positions** (`is`, `new`, `on event`, `on input`, `node`) look up the **alias table** (D9) first, then fall back to a full id with the default namespace. Types with default names (`[DataTagType()]`) already have short ids such as `cardwars:use_card_request_event` or `cardwars:modify_player_pt_block`, so they need no alias. Only types with explicit path ids need one, for example the entities under `battle/entity/*`.
 
-### 8.3 Statements and behaviour files
+### 9.3 Statements and behaviour files
 
 | Syntax | Compiles to |
 |---|---|
-| `let x = e` / `const x = e` / `global x = e` | `declare` (`is_constant` / `is_global`) |
+| `let x = e` / `const x = e` / `global x = e` | `declare` |
 | `x = e` | `set` |
-| `if c { } else if c { } else { }` | `if` (else-if nests) |
-| `while c { }` | `while` |
-| `for (init; cond; step) { }` | `for` |
-| `for x in e { }` | `for_each` |
-| `stage e` / `stage_all e` | `stage_block` / `stage_blocks` |
-| `commit` | `commit` |
-| `raise e` | `raise` |
-| `wait` | `wait` |
-| `return` / `break` / `continue` | control flow |
-| `log e` | `log` |
+| `if c { } else if c { } else { }` | `if` |
+| `while c { }`, `for (i; c; s) { }`, `for x in e { }` | `while`, `for`, `for_each` |
+| `stage e`, `stage_all e`, `commit`, `raise e`, `wait` | the matching instructions |
+| `return`, `break`, `continue`, `log e` | the matching instructions |
 
 Behaviour file top level:
 
 ```
 priority 0
-
-on event <event_type_id> { ...statements }
-on input <input_type_id> { ...statements }
+on event <type> { ... }
+on input <type> { ... }
 ```
 
-A file in `expressions/` contains exactly one expression. Comments use `//` and `/* */`.
+A file in the `functions` kind contains exactly one expression. Comments are `//` and `/* */`.
 
-### 8.4 Generic node form
-
-Any registered type can be written with its id, and fields are compiled recursively:
+### 9.4 Generic node form
 
 ```
-node mymod:script/expression/roll_dice { sides: 6, bonus: self.atk }
-node mymod:script/instruction/shake_camera { strength: 2 }
+node mymod:roll_dice_expression { sides: 6, bonus: self.atk }
+node mymod:shake_camera_instruction { strength: 2 }
 ```
 
-The compiler looks up the CLR type for the id and checks each field's declared type. An `IExpression` field compiles the value as an expression, a `List<IInstruction>` field compiles a `{ }` block, and so on. This keeps the language open to DLL mods without grammar changes.
+The compiler resolves the CLR type from the id and compiles each field according to the field's declared type: `IExpression` fields as expressions, `List<IInstruction>` fields as blocks, and so on.
 
-### 8.5 Examples (type ids are illustrative and get checked during implementation)
+### 9.5 Examples
 
 ```
-// expressions/targeting/own_unit_slot.cws
-candidate is battle/entity/unit_slot
+// cardwars/functions/targeting/own_unit_slot.cws
+candidate is unit_slot
   and candidate.owner_battlefield_id == state[card.owner_player_id].battlefield_ids[0]
 ```
 
-```
-// rules/default.json
+```jsonc
+// cardwars/rules/default.json
 "unit_target_filter": { "script": "@targeting/own_unit_slot and candidate.holding_card_id == null" },
 "win_condition":      { "script": "team_alive and alive_team_count == 1" }
+
+// cardwars/cards/spells/bandage.json
+"target_filter": { "script": "@targeting/own_unit_slot and candidate.holding_card_id != null" },
+"intrinsic_behaviours": [{ "resource": "cardwars:spells/heal" }]
 ```
 
 ```
-// behaviours/spells/heal.cws  (replaces HealUnitSpellBehaviour)
+// cardwars/behaviours/spells/heal.cws  (replaces C# HealUnitSpellBehaviour, same id)
 priority 0
 
 on event use_card_request_event {
   if event.is_cancelled or event.card_id != self.id { return }
-  if not can_play_card(player: self.owner_player_id, card: self, target: event.target_entity_id) { return }
+  if not @cards/can_play(player: self.owner_player_id, card: self, target: event.target_entity_id) { return }
 
   let slot   = state[event.target_entity_id]
   let target = state[slot.holding_card_id]
-  let hp     = min(a: target.hp_max, b: target.hp + self.heal)
+  let hp     = @math/min(a: target.hp_max, b: target.hp + self.heal)
 
   stage new modify_player_pt_block(player_id: self.owner_player_id, amount: -self.pt)
   stage new detach_card_from_player_block(player_id: self.owner_player_id, card_id: self.id)
@@ -385,143 +462,105 @@ on event use_card_request_event {
 }
 ```
 
-The heal example shows what is still missing: `can_play_card` and `min` have to exist as `IDataDrivenFunction`s (section 9).
+The event and block names follow the default snake_case type ids. The field names are illustrative and get checked during phase 5.
 
-### 8.6 Compiler design
+### 9.6 Compiler pipeline
 
-- Location: `CardWars.BattleEngine/Behaviour/DataDriven/Scripting/`. Both the server and the client run `IBattleEngineMod.OnLoad` on battle content, so the compiler is available on both sides without new project references.
-- Pipeline: `Lexer` → tokens with spans → `Parser` (Pratt expressions plus recursive-descent statements) → **syntax tree** → `Emitter` → `CompoundTag`.
-- The syntax tree is kept separate from emitting, so validation errors and a future tag → script printer can reuse spans.
-- `ScriptSyntax` holds the registered tables (operator → type id, keyword → instruction id). Vanilla fills it in `OnLoad`.
-- Errors are reported as `ScriptDiagnostic(ContentId, Line, Column, Message)` and collected rather than thrown, so one bad file reports all of its errors.
-- Optional **source map**: the emitter records the span for each emitted node, so runtime and validation errors can point to a script line. If this is deferred, validation errors still report the span through the syntax tree.
+`Lexer` (tokens with spans) → `Parser` (Pratt for expressions, recursive descent for statements) → syntax tree → `Emitter` → `CompoundTag` → `FromTag<T>`.
 
-**[DECIDE] D7** Should mods be able to register new operators and keywords, or only use the generic node form (8.4)?
-- Proposed: **tables registered by vanilla, and node form for mods** in v1.
-- The tables make it possible to open this to mods later without redesign.
-
----
-
-## 9. Function library (needed before C# spells can be converted)
-
-`DataDriven.Functions` is empty in production today. Converting `HealUnitSpellBehaviour` and `MultiStageUnitSpellBehaviour` needs vanilla functions for whatever those behaviours call in C#:
-
-| Function | Purpose |
-|---|---|
-| `can_play_card(player, card, target)` | wraps `BattleActionValidator.CanPlayCard` |
-| `can_start_play_card(player, card)` | wraps `CanStartPlayCard` |
-| `min(a, b)`, `max(a, b)`, `clamp(value, min, max)` | math |
-| `parent_of(entity, type)` | `GameState.GetParent<T>` |
-| `count(list)` / `contains(list, value)` | collection helpers, if `member`/`index` aren't enough |
-
-The exact list comes from reading both C# spells during phase 5. Keep it to what those spells need (YAGNI).
-
-**`call` argument fix**, a prerequisite: change `IDataDrivenFunction.Invoke` to receive named arguments (`IReadOnlyDictionary<string, DataTag>`). Functions read arguments by name, and the validator can check names against a declared parameter list:
-
-```csharp
-public interface IDataDrivenFunction
-{
-	IReadOnlyList<string> Parameters { get; }
-	DataTag Invoke(ScriptContext context, IReadOnlyDictionary<string, DataTag> arguments);
-}
-```
+- Diagnostics are collected as `ScriptDiagnostic(ContentId, Line, Column, Message)`, so one file reports all of its errors.
+- The emitter is deterministic: field order is fixed by the type, not by dictionary iteration. Server and client produce identical trees.
+- The syntax tree keeps spans, so validation errors point at script lines. Runtime source maps come later (phase 6).
 
 ---
 
 ## 10. Rules-driven unit targeting
 
-Today the default unit `target_filter` is copied from `rules/default` into every unit card at load.
-
-Proposed:
-- Stop copying it.
-- `CardTargetFilterEvaluator` uses the card's `target_filter` if present. Otherwise, for unit cards, it uses the `unit_target_filter` of the **active** rules (`CardWarsBattleState.RuleId`).
-
-**[DECIDE] D10** Do this in phase 1 (proposed, because the slot changes anyway), or leave it as a separate task?
-
-The forced overwrite of unit `intrinsic_behaviours` in the same loader is out of scope here. It's noted so it doesn't surprise anyone when converting summon to data.
+- Stop copying `unit_target_filter` into unit cards at load, and remove `CardWarsDefinitions.DefaultUnitTargetFilter`.
+- `CardTargetFilterEvaluator` uses the card's `target_filter` pointer if present. Otherwise, for unit cards, it uses the active rules' `unit_target_filter` (`CardWarsBattleState.RuleId`).
+- Out of scope: the forced overwrite of unit `intrinsic_behaviours` in the same loader. It's noted here so it doesn't surprise anyone when converting summon to data.
 
 ---
 
-## 11. Phases
+## 11. Function library (needed to convert C# spells)
 
-Each phase ends with `dotnet build CardWars.sln` and `dotnet test` green, and vanilla content still loading.
+Vanilla registers C# functions into the `functions` kind, but only those that `heal` and `multi_stage` need:
 
-### Phase 1: Unified pointers and registries
-- [ ] `ContentPointer.Script` field and the "exactly one field" rule.
-- [ ] `RegistryFactory.Register(id, Func<T>)`.
-- [ ] `DataDrivenRegistry.Expressions`.
-- [ ] Core loading of `behaviours/` and `expressions/` folders (`.json` only for now).
-- [ ] `LogicResolver` with caching; move all four call sites to it.
-- [ ] Turn `target_filter`, `unit_target_filter` and `win_condition` into pointers; migrate vanilla JSON and tests.
-- [ ] Replace `IEntityCondition` / `HeroHrtLoseCondition` with an expression file; remove `EntityConditions`.
-- [ ] Rules-driven unit targeting (if D10 is accepted).
-- [ ] Rename `win/*` bindings.
+| Id | Purpose |
+|---|---|
+| `cardwars:cards/can_play(player, card, target)` | `BattleActionValidator.CanPlayCard` |
+| `cardwars:cards/can_start_play(player, card)` | `CanStartPlayCard` |
+| `cardwars:math/min`, `max`, `clamp` | math |
+| `cardwars:state/parent_of(entity, type)` | `GameState.GetParent<T>` |
 
-### Phase 2: Contracts, validation, `ref`
+Phase 5 confirms the final list against the two C# spells.
+
+---
+
+## 12. Phases
+
+Each phase ends with `dotnet build CardWars.sln` and `dotnet test` green, and vanilla content loading with no validation errors.
+
+### Phase 1: Content kinds, layout, load order
+- [ ] `LoadOrderedRegistry<T>`, `ContentSource`, `ContentKind<T>`, `ContentResolver`, `ContentKindLoader` in Core.
+- [ ] `ContentPointer.Script` and the exactly-one-field rule.
+- [ ] `ModLoadContext` in `IBattleEngineMod.OnLoad`; `SourceModId` on `ModContentResult`.
+- [ ] Namespace-folder layout in `ModRepository` (D11); move vanilla, test mod and server/client content.
+- [ ] Vanilla kinds: `behaviours`, `functions`, `attacks`, `rules`, `ability_types`, `cards`. Remove the four `Register*` loaders and the `CompoundTag` registries in `CardWarsDefinitions`.
+- [ ] Rename C# behaviour ids (4.1) and update card references.
+- [ ] `target_filter`, `unit_target_filter`, `win_condition` become pointers. Migrate JSON (still JSON definitions in this phase) and tests.
+- [ ] Replace `IEntityCondition` / `HeroHrtLoseCondition` with `functions/hero/hrt_depleted.json`; remove `EntityConditions`.
+- [ ] Named-argument `IDataDrivenFunction`, `call` fix, `ExpressionFunction`.
+- [ ] Rules-driven unit targeting (section 10).
+- [ ] Flat `win` binding ids.
+- [ ] Tests: override by load index in both directions (C# → file, file → C#), same-mod conflict, pointer shape errors, kind without script support.
+
+### Phase 2: Contracts and validation
 - [ ] `LogicContract` registry; evaluators bind from contracts.
-- [ ] `ref` expression and handler.
-- [ ] Validation pass (7.2), including cycle detection.
-- [ ] Tests: unknown type, unknown ref, cycle, unbound variable, bad pointer shape.
+- [ ] Validation pass (8.2), including call cycles and use-site argument checks.
+- [ ] Tests: each validation rule; all vanilla content validates.
 
 ### Phase 3: Expression language
 - [ ] Lexer, Pratt parser, syntax tree, emitter, diagnostics.
-- [ ] Vanilla registers the operator table.
-- [ ] Generic node form.
-- [ ] Inline `script` pointers and `.cws` files in `expressions/`.
-- [ ] Tests: each operator, precedence, and an **equivalence test** showing the script Bandage filter compiles to the same tag tree as the current JSON.
-- [ ] Migrate `bandage.json`, `multi_stage_test.json` and `rules/default.json` filters to scripts.
+- [ ] `ScriptSyntax` registries (operators, aliases); vanilla registrations.
+- [ ] `@id(...)` calls; generic `node` form.
+- [ ] `FromScript` for the `functions` kind; inline `script` pointers.
+- [ ] Tests: operators, precedence, aliases, diagnostics, and an **equivalence test** showing the script Bandage filter compiles to the same tree as today's JSON.
+- [ ] Migrate the Bandage, multi-stage and rules filters to scripts; add `targeting/own_unit_slot.cws`.
 
 ### Phase 4: Statement and behaviour language
-- [ ] Statement grammar and behaviour file top level.
-- [ ] `.cws` files in `behaviours/` and inline behaviour scripts.
-- [ ] Tests: round-trip each instruction against `DefinitionSerializationTests` shapes; `wait`/`Resume` flow from a script.
+- [ ] Statement grammar, keyword registry, behaviour file top level.
+- [ ] `FromScript` for the `behaviours` kind.
+- [ ] Tests: each instruction matches the `DefinitionSerializationTests` shapes; `wait` / `Resume` from a script.
 
-### Phase 5: Functions and C# spell conversion
-- [ ] Named-argument `IDataDrivenFunction` and `call` fix.
-- [ ] Vanilla function library (section 9, driven by what the spells need).
-- [ ] Convert `heal_unit_spell_behaviour` and `multi_stage_unit_spell_behaviour` to scripts under the **same ids**; delete the C# classes.
-- [ ] Existing spell tests pass unchanged. This is the acceptance test for the whole design.
+### Phase 5: Function library and spell conversion
+- [ ] Vanilla C# functions (section 11).
+- [ ] `spells/heal` and `spells/multi_stage` as `.cws` under the same ids; delete the C# classes.
+- [ ] Existing spell tests pass with no changes beyond the ids. This is the acceptance test for the design.
+- [ ] Test: a second mod overrides `cardwars:spells/heal` with a script.
 
 ### Phase 6: Tooling (later)
-- [ ] Source maps for runtime errors.
-- [ ] Tag → script printer (debugging, and converting existing JSON).
-- [ ] Optional: parameterised refs (D5), mod-registered syntax (D7), type aliases (D9).
+- [ ] Runtime source maps.
+- [ ] Tag → script printer.
+- [ ] Optional declared parameters for content functions.
 
 ---
 
-## 12. Out of scope
+## 13. Out of scope
 
-- Converting `summon_unit_card_to_unit_slot_behaviour` and `test_ability` (after phase 5, using the same process).
-- Linking `ability_types` to behaviours (the code in `VanillaMod` is commented out today).
-- Hot reload of content at runtime. The design doesn't block it: `resource` refs resolve by id when evaluated.
-- Sandboxing and execution limits beyond the existing `MaxLoopIterations`.
-- An editor or IDE integration for `.cws`.
+- Converting `units/summon_to_slot` and `test/ability` (they follow phase 5 the same way).
+- Linking `ability_types` to behaviours (the code in `VanillaMod` is commented out).
+- Kind-based ids for server and client content.
+- Hot reload. The design doesn't block it, because `resource` resolves by id when used.
+- Sandboxing beyond `MaxLoopIterations`; editor support for `.cws`.
 
----
-
-## 13. Risks
+## 14. Risks
 
 | Risk | Mitigation |
 |---|---|
-| The language grows its own semantics and drifts from JSON | 1:1 mapping rule; equivalence tests in phases 3 and 4 |
-| Strict validation rejects content that works today | Run validation on vanilla content in tests from phase 2 |
-| Client and server compile differently | The same compiler assembly and content on both sides; deterministic emitter (no dictionary-order dependence) |
-| Content format break for third-party mods | Only vanilla content exists today; do the migration in one phase |
-| `ref` lookup cost in hot paths (target filters run per entity) | Dictionary lookup per eval; measure before adding resolution at load |
-
----
-
-## 14. Decisions summary
-
-| # | Question | Proposed |
-|---|---|---|
-| D1 | One id space per kind for `resource`? | Yes |
-| D2 | Bare-string shorthand for scripts in slots? | No, always the pointer object |
-| D3 | Script file extension | `.cws` |
-| D4 | `behaviours/`/`expressions/` loading in core? | Yes |
-| D5 | Parameterised refs in v1? | No |
-| D6 | Validation severity | Errors reject the entry; free globals skipped |
-| D7 | Mod-extensible grammar in v1? | Vanilla tables plus generic node form for mods |
-| D8 | Keep the id `cardwars:hero_lose_conditions/hrt` or move to `expressions/hero/hrt_depleted`? | Move, update the loader default |
-| D9 | Short type aliases (`unit_slot`)? | Not in v1, use full ids |
-| D10 | Rules-driven unit targeting in phase 1? | Yes |
+| Scripts drift from JSON semantics | 1:1 mapping rule; equivalence tests in phases 3 and 4 |
+| Mod-registered keywords reserve words used as names in other mods' scripts | Log keyword registrations; reject a keyword that matches a contract binding name |
+| Callee reads caller bindings implicitly (dynamic scope) | Use-site validation reports unbound names per call |
+| Layout move breaks paths in tests and tools | Done in one commit in phase 1; content id references are few (about 15 in JSON) |
+| `OnLoad` signature change breaks DLL mods | Only vanilla exists today |
+| Client and server compile differently | Same assembly and content; deterministic emitter |
