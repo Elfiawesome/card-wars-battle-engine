@@ -29,6 +29,17 @@ public sealed class ContentRegistryTests
 	}
 
 	[Fact]
+	public void Register_NewId_DoesNotLog()
+	{
+		var sink = new RecordingLogSink();
+		var registry = new ContentRegistry<string>(KindId, new Logger(sink));
+
+		registry.Register(EntryId, "value", "C# Thing");
+
+		Assert.Empty(sink.Entries);
+	}
+
+	[Fact]
 	public void Register_SameIdTwice_LastWinsAndLogsBothOrigins()
 	{
 		var sink = new RecordingLogSink();

@@ -1,5 +1,4 @@
 using System.Diagnostics.CodeAnalysis;
-using System.Runtime.CompilerServices;
 using CardWars.Core.Data.Tags;
 using CardWars.Core.Logging;
 
@@ -9,7 +8,7 @@ namespace CardWars.Core.Registry;
 public sealed class ContentKind<T>(ResourceId id, string folder, Logger logger)
 	where T : notnull
 {
-	private readonly ConditionalWeakTable<CompoundTag, CachedValue> _definitionCache = new();
+	// Keyed by source text, so equal text always compiles to an equal result.
 	private readonly Dictionary<string, T> _scriptCache = [];
 
 	public ResourceId Id { get; } = id;
@@ -22,39 +21,34 @@ public sealed class ContentKind<T>(ResourceId id, string folder, Logger logger)
 	// Compiles inline "script" pointers and .cws files. Null means the kind has no script form.
 	public Func<ScriptSource, T>? FromScript { get; init; }
 
-	public bool TryResolve(ContentPointer pointer, [MaybeNullWhen(false)] out T value)
+	// Owner describes where the pointer lives (e.g. "card [id] target_filter") for error messages.
+	public bool TryResolve(ContentPointer pointer, string owner, [MaybeNullWhen(false)] out T value)
 	{
 		switch (pointer)
 		{
 			case { Resource: { } resourceId, Definition: null, Script: null }:
 				if (Entries.TryGet(resourceId, out value)) return true;
-				logger.Error($"Unknown {Id} [{resourceId}]");
+				logger.Error($"{owner}: unknown {Id} [{resourceId}]");
 				return false;
 
 			case { Resource: null, Definition: { } definition, Script: null }:
-				return TryResolveDefinition(definition, out value);
+				return TryResolveDefinition(definition, owner, out value);
 
 			case { Resource: null, Definition: null, Script: { } script }:
-				return TryResolveScript(script, out value);
+				return TryResolveScript(new ScriptSource(owner, script), out value);
 
 			default:
-				logger.Error($"{Id} pointer must set exactly one of resource, definition or script");
+				logger.Error($"{owner}: {Id} pointer must set exactly one of resource, definition or script");
 				value = default;
 				return false;
 		}
 	}
 
-	private bool TryResolveDefinition(CompoundTag definition, [MaybeNullWhen(false)] out T value)
+	private bool TryResolveDefinition(CompoundTag definition, string owner, [MaybeNullWhen(false)] out T value)
 	{
-		if (_definitionCache.TryGetValue(definition, out var cached))
-		{
-			value = cached.Value;
-			return true;
-		}
-
 		if (FromDefinition is not { } parse)
 		{
-			logger.Error($"{Id} does not support inline definitions");
+			logger.Error($"{owner}: {Id} does not support inline definitions");
 			value = default;
 			return false;
 		}
@@ -62,47 +56,39 @@ public sealed class ContentKind<T>(ResourceId id, string folder, Logger logger)
 		try
 		{
 			value = parse(definition);
+			return true;
 		}
 		catch (Exception ex)
 		{
-			logger.Error($"Could not parse {Id} definition: {ex.Message}");
+			logger.Error($"{owner}: could not parse {Id} definition: {ex.Message}");
 			value = default;
 			return false;
 		}
-
-		_definitionCache.AddOrUpdate(definition, new CachedValue(value));
-		return true;
 	}
 
-	private bool TryResolveScript(string script, [MaybeNullWhen(false)] out T value)
+	private bool TryResolveScript(ScriptSource source, [MaybeNullWhen(false)] out T value)
 	{
-		if (_scriptCache.TryGetValue(script, out value)) return true;
+		if (_scriptCache.TryGetValue(source.Text, out value)) return true;
 
 		if (FromScript is not { } compile)
 		{
-			logger.Error($"{Id} does not support scripts");
+			logger.Error($"{source.Origin}: {Id} does not support scripts");
 			value = default;
 			return false;
 		}
 
 		try
 		{
-			value = compile(new ScriptSource(null, script));
+			value = compile(source);
 		}
 		catch (Exception ex)
 		{
-			logger.Error($"Could not compile {Id} script: {ex.Message}");
+			logger.Error($"{source.Origin}: could not compile {Id} script: {ex.Message}");
 			value = default;
 			return false;
 		}
 
-		_scriptCache[script] = value;
+		_scriptCache[source.Text] = value;
 		return true;
-	}
-
-	// ConditionalWeakTable needs a reference type value.
-	private sealed class CachedValue(T value)
-	{
-		public T Value { get; } = value;
 	}
 }

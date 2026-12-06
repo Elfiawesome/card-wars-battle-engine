@@ -4,7 +4,7 @@ This is the single entry point for active work. It replaces the previous battle-
 
 **Active work: data-driven content.** Any piece of content (a behaviour, an expression or function, an attack, a rules set, and future systems) can come from any source its content kind supports: C#, inline JSON, a JSON file, an inline script, or a script file. Every source becomes the same runtime object. Every slot in content uses one pointer format. Any mod can override an entry by id, and content can replace C# (D13).
 
-All design decisions are settled (section 0). Nothing is implemented yet.
+All design decisions are settled (section 0). Progress is tracked in section 12.
 
 ## How we work
 
@@ -102,13 +102,13 @@ public sealed class ContentKind<T>(ResourceId id, string folder, Logger logger) 
 	public ContentRegistry<T> Entries { get; } = new(id, logger);
 	public Func<CompoundTag, T>? FromDefinition { get; init; } // inline "definition" and .json files
 	public Func<ScriptSource, T>? FromScript { get; init; }    // inline "script" and .cws files; null = unsupported
-	public bool TryResolve(ContentPointer pointer, [MaybeNullWhen(false)] out T value);
+	public bool TryResolve(ContentPointer pointer, string owner, [MaybeNullWhen(false)] out T value); // owner names the slot in errors
 }
 ```
 
 - `ContentKind<T>` and `ContentRegistry<T>` live in `CardWars.Core`, next to `ContentPointer`, so server and client content can use them later.
 - The battle engine keeps its kinds on `BattleEngineRegistry`.
-- `ScriptSource(ResourceId? ContentId, string Text)` carries the origin for diagnostics.
+- `ScriptSource(string Origin, string Text)` carries the origin for diagnostics: the file path for `.cws` files, or the pointer's owner for inline scripts.
 
 ### 2.3 Pointer resolution
 
@@ -117,10 +117,16 @@ Each kind resolves its own pointers with `ContentKind<T>.TryResolve`. The kind a
 | Pointer field | Result |
 |---|---|
 | `resource` | `kind.Entries.TryGet(id)`, looked up when resolved, so overrides and reloads apply |
-| `definition` | `kind.FromDefinition(tag)`, cached by tag reference (`ConditionalWeakTable`) |
-| `script` | `kind.FromScript(source)`, cached by source string |
+| `definition` | `kind.FromDefinition(tag)`, parsed on each resolve (see below) |
+| `script` | `kind.FromScript(source)`, cached by source text |
 
-Zero or several fields set, an unknown id, an unsupported field for the kind, or a parser exception logs an error and returns false. Failed parses aren't cached. Validation catches these at load (section 8).
+Zero or several fields set, an unknown id, an unsupported field for the kind, or a parser exception logs an error naming the owner and returns false. Failed parses aren't cached.
+
+Caching:
+- File entries (`.json`, `.cws`) are parsed once at load and stored in `Entries`.
+- Inline scripts are cached by source text. Equal text always compiles to an equal tree, so this is safe even though card data is copied and edited at runtime. Compiled trees hold no bindings.
+- Inline `definition`s are **not** cached. Reading a pointer from card data copies its tags, and `SetCardDataBlock` edits card data in place, so a cache keyed by tag reference never hits and would be unsafe if it did. DataTags have no content equality to key on. Inline definitions are therefore parsed on each resolve. Content that's resolved often should use a file or a script. (The PR 1a review found this; the earlier draft cached by tag reference.)
+- The script cache isn't trimmed. Script text comes from content, so it's bounded by the content loaded. Validation catches these at load (section 8).
 
 The slot defines the kind, and the pointer never names it. `target_filter` is always a `functions` pointer, and `ba_atk` is always an `attacks` pointer.
 
@@ -220,10 +226,10 @@ Rejected alternative: keep today's layout and add an `overrides/<namespace>/` fo
 ### 4.3 Override priority **[D13]**
 
 ```csharp
-public sealed class ContentRegistry<T> where T : notnull
+public sealed class ContentRegistry<T>(ResourceId kindId, Logger logger) where T : notnull
 {
-	public void Register(ResourceId id, T value, string origin); // origin: "C#:<mod id>" or the file path
-	public T? Get(ResourceId id);
+	public void Register(ResourceId id, T value, string origin); // origin: a C# type name or the file path
+	public bool TryGet(ResourceId id, [MaybeNullWhen(false)] out T value);
 }
 ```
 
@@ -490,7 +496,7 @@ The event and block names follow the default snake_case type ids. The field name
 
 `Lexer` (tokens with spans) → `Parser` (Pratt for expressions, recursive descent for statements) → syntax tree → `Emitter` → `CompoundTag` → `FromTag<T>`.
 
-- Diagnostics are collected as `ScriptDiagnostic(ContentId, Line, Column, Message)`, so one file reports all of its errors.
+- Diagnostics are collected as `ScriptDiagnostic(Origin, Line, Column, Message)`, so one file reports all of its errors.
 - The emitter is deterministic: field order is fixed by the type, not by dictionary iteration. Server and client produce identical trees.
 - The syntax tree keeps spans, so validation errors point at script lines. Runtime source maps come later (phase 6).
 
@@ -529,7 +535,7 @@ Phase 1 is split into PRs so each diff stays reviewable.
 
 **1a. Core types** (no behaviour change; nothing uses them yet)
 - [x] `ContentRegistry<T>` in Core (last registration wins, logs replacements with both origins).
-- [x] `ContentKind<T>` with `TryResolve` and caching in Core. `ContentResolver` folded into the kind; `IContentKind` moved to 1c, where the loader first needs it.
+- [x] `ContentKind<T>` with `TryResolve(pointer, owner, out value)` and script caching in Core. `ContentResolver` folded into the kind; `IContentKind` moved to 1c, where the loader first needs it.
 - [x] `ContentPointer.Script`, `ScriptSource`, and the exactly-one-field rule (enforced by `TryResolve`; existing callers move to it in 1d–1f).
 - [x] Tests for the registry, the kind's resolution and caching, and pointer shapes.
 
@@ -565,6 +571,7 @@ Phase 1 is split into PRs so each diff stays reviewable.
 - [ ] `ScriptSyntax` registries (operators, aliases); vanilla registrations.
 - [ ] `@id(...)` calls; generic `node` form.
 - [ ] `FromScript` for the `functions` kind; inline `script` pointers.
+- [ ] Reject empty or whitespace-only scripts with a diagnostic.
 - [ ] Tests: operators, precedence, aliases, diagnostics, and an **equivalence test** showing the script Bandage filter compiles to the same tree as today's JSON.
 - [ ] Migrate the Bandage, multi-stage and rules filters to scripts; add `targeting/own_unit_slot.cws`.
 
