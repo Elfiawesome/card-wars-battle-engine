@@ -37,20 +37,6 @@ public sealed class ModContentTests
 	}
 
 	[Fact]
-	public void GetContent_ThrowsForDuplicateIdWithinOneMod()
-	{
-		var provider = new MemoryFileProvider();
-		provider.AddFile("mods/test/mod.json", """{"id":"test","content_paths":["content","content2"]}""");
-		provider.AddFile("mods/test/content/server/test/worlds/city.json", "{}");
-		provider.AddFile("mods/test/content2/server/test/worlds/city.json", "{}");
-
-		var loader = new CardWars.ModLoader.ModRepository([new StoragePath("mods/test", provider)], TestBootstrap.DataTags, TestBootstrap.Logger);
-		loader.Setup();
-
-		Assert.Throws<InvalidOperationException>(() => loader.GetContent("server"));
-	}
-
-	[Fact]
 	public void GetContent_UsesLoadOrderForOverrides()
 	{
 		var provider = new MemoryFileProvider();

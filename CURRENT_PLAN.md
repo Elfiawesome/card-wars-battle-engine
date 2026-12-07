@@ -155,31 +155,25 @@ public sealed class ModContentResult
 
 `Category` must exclude the namespace segment.
 
-### 4. Provider registries
+### 4. Existing registries
 
-Use domain-specific typed provider registries. Do not use one untyped `Dictionary<ResourceId, object>` that every consumer type-checks.
+Use the existing domain registries. Do not introduce a parallel content-provider registry.
 
-A provider entry should carry:
+`RegistryFactory<TId, T>` should support both:
 
 ```csharp
-public sealed record ContentProvider<T>(
-    ResourceId Id,
-    T Value,
-    string SourceModId,
-    int LoadOrder,
-    string Extension
-);
+void Register<TImplementation>(TId id) where TImplementation : T, new();
+void Register(TId id, Func<T> factory);
+T? Create(TId id);
 ```
 
-The provider value is domain-specific:
+- C# behaviours use the type registration overload.
+- Content behaviours use the factory overload with a compiled `BehaviourDefinition`.
+- `Transaction` continues to use `Registry.Behaviours.Create(id)`.
+- The registry stores the final ID ? factory mapping. It does not know about mod order or file extensions.
+- The content loader filters/compiles supported extensions and registers in mod load order.
 
-- behaviours: a behaviour factory/provider
-- attacks: an attack definition/provider
-- conditions: an expression/condition provider
-- functions: an `IDataDrivenFunction`
-- expressions: an `IExpression` or expression provider
-
-Each domain resolves the provider it understands. The provider registry does not execute content.
+The same pattern applies to other domain registries only when they need factories. Do not add a provider layer for every registry by default.
 
 ### 5. `ContentPointer`
 
@@ -195,7 +189,7 @@ public readonly record struct ContentPointer(
 
 Resolution rules:
 
-- `Resource`: resolve through the domain provider registry using the content ID.
+- `Resource`: resolve through the existing domain registry using the content ID.
 - `Definition`: parse the inline JSON definition into the domain's typed definition.
 - `Script`: compile the inline CWS source into the domain's typed definition.
 
@@ -384,17 +378,18 @@ Acceptance:
 
 Tasks:
 
-- Introduce typed provider registries for behaviours, attacks, conditions, expressions, and functions.
-- Register C# providers through the same load-order-aware path as content.
-- Add domain-specific resolution through `ContentPointer`, with precedence determined by provider load order.
+- Extend `RegistryFactory` with a `Register(id, Func<T>)` factory overload.
+- Register C# behaviours through the existing `BattleEngineRegistry.Behaviours` registry.
+- Register compiled content behaviours through the same registry.
+- Add domain-specific resolution through `ContentPointer` where needed.
 - Update `Transaction`, `AttackResolver`, and `HeroLoseConditionEvaluator`.
-- Add provider-source and override logs.
+- Keep registration order as the override order; do not add load-order metadata to registries.
 - Ensure registries remain session-owned.
 
 Acceptance:
 
-- A content provider can replace a C# provider from an earlier mod.
-- A later C# provider can replace an earlier content provider.
+- A content behaviour can replace a C# behaviour from an earlier mod.
+- A later C# behaviour can replace an earlier content behaviour.
 - Cross-domain resolution never mixes attack/behaviour/condition types.
 - Missing providers fail with a useful error.
 
@@ -436,7 +431,7 @@ Tasks:
 - Implement instruction parsing.
 - Compile behaviour definitions.
 - Implement content function definitions with parameters and return values.
-- Register functions through the provider system.
+- Register functions through the existing function registry.
 - Convert one existing trivial behaviour as a proof.
 
 Acceptance:
@@ -514,7 +509,7 @@ godot --headless --path src/CardWars.Client --quit-after 120
 The plan is complete only when:
 
 - namespaced content and overrides are verified
-- provider order works across C#, JSON, and CWS
+- registration order works across C#, JSON, and CWS
 - ContentPointer resolves all existing consumers
 - JSON/CWS parity is tested
 - inline scripts and functions work
@@ -526,4 +521,5 @@ The plan is complete only when:
 
 - Phase 0 (baseline/docs) complete.
 - Phase 1 (mandatory namespaced content, load-order metadata, same-mod duplicate errors, content migration) complete.
-- Build, 141 tests, headless startup, and an integrated battle load pass.
+- Phase 2 began with a factory overload on `RegistryFactory` and content behaviour registration through the existing `Behaviours` registry; attack/condition/function resolver migration remains.
+- Build, 140 tests, headless startup, and an integrated battle load pass.

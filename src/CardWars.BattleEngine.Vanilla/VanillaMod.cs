@@ -1,4 +1,6 @@
 using CardWars.Vanilla.Shared;
+using CardWars.BattleEngine.Behaviour;
+using CardWars.BattleEngine.Behaviour.DataDriven;
 using CardWars.BattleEngine.Vanilla.Behaviour;
 using CardWars.BattleEngine.Vanilla.Behaviour.DataDriven.Expressions;
 using CardWars.BattleEngine.Vanilla.Behaviour.DataDriven.Instructions;
@@ -108,6 +110,7 @@ public class VanillaMod : IBattleEngineMod
 
 		// --- Data-Driven Behaviours ---
 		RegisterDataDriven(registry);
+		RegisterBehaviourDefinitions(registry, modContents, registry.DataTags, registry.Logger);
 
 		// --- Game Rules ---
 		RegisterGameRules(definitions, modContents, registry.DataTags, registry.Logger);
@@ -120,6 +123,23 @@ public class VanillaMod : IBattleEngineMod
 
 		// --- Card Definitions ---
 		RegisterCardDefinitions(definitions, modContents, registry.DataTags, registry.Logger);
+	}
+
+	private static void RegisterBehaviourDefinitions(
+		BattleEngineRegistry registry,
+		IReadOnlyList<ModContentResult> modContents,
+		DataTagContext dataTags,
+		Logger logger)
+	{
+		foreach (var content in modContents)
+		{
+			if (content.Category.Length == 0 || content.Category[0] != "behaviours") continue;
+			if (!content.Extension.Equals(".json", StringComparison.OrdinalIgnoreCase)) continue;
+
+			var definition = content.ReadAsObject<BehaviourDefinition>(dataTags);
+			registry.Behaviours.Register(content.Id, () => new ScriptBehaviour(definition, registry.DataDriven));
+			logger.Info($"Registered Behaviour Definition: {content.Id}");
+		}
 	}
 
 	private static void RegisterDataDriven(BattleEngineRegistry registry)

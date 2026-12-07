@@ -8,6 +8,8 @@ public class RegistryFactory<TId, T>
 
 	public void Register<TT>(TId id) where TT : T, new() => _registry[id] = () => new TT();
 
+	public void Register(TId id, Func<T> factory) => _registry[id] = factory;
+
 	public T? Create(TId id) =>
 		_registry.TryGetValue(id, out var f) ? f.Invoke() : default;
 }
