@@ -521,5 +521,5 @@ The plan is complete only when:
 
 - Phase 0 (baseline/docs) complete.
 - Phase 1 (mandatory namespaced content, load-order metadata, same-mod duplicate errors, content migration) complete.
-- Phase 2 began with a factory overload on `RegistryFactory` and content behaviour registration through the existing `Behaviours` registry; attack/condition/function resolver migration remains.
-- Build, 140 tests, headless startup, and an integrated battle load pass.
+- Phase 2 in progress: `RegistryFactory` factory overload added; content behaviour registration through existing `Behaviours` registry covered by tests; attack/condition/function resolver migration remains.
+- Build, 142 tests, headless startup, and an integrated battle load pass.
