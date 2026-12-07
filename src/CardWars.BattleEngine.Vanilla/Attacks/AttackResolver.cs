@@ -63,19 +63,11 @@ public sealed class AttackResolver(BattleEngineRegistry registry)
 	public AttackDefinition? GetAttackDefinitionFromPointer(ContentPointer pointer)
 	{
 		if (pointer.Resource is { } resourceId)
-		{
-			var definition = registry.GetExtension<CardWarsDefinitions>()?.AttackDefinitions.Get(resourceId);
-			if (definition is not null)
-			{
-				var def = registry.DataTags.FromTag<AttackDefinition>(definition);
-				return def;
-			}
-		}
-		else if (pointer.Definition is { } definition)
-		{
-			var def = registry.DataTags.FromTag<AttackDefinition>(definition);
-			return def;
-		}
+			return registry.GetExtension<CardWarsDefinitions>()?.AttackDefinitions.Get(resourceId);
+
+		if (pointer.Definition is { } definition)
+			return registry.DataTags.FromTag<AttackDefinition>(definition);
+
 		return null;
 	}
 }

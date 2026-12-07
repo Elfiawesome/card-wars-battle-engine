@@ -1,7 +1,7 @@
 using CardWars.BattleEngine.Behaviour.DataDriven;
 using CardWars.BattleEngine.Behaviour.DataDriven.Expressions;
-using CardWars.BattleEngine.Behaviour.DataDriven.Runtime;
 using CardWars.BattleEngine.registry;
+using CardWars.BattleEngine.Rules;
 using CardWars.BattleEngine.State;
 using CardWars.BattleEngine.Vanilla.Entity;
 using CardWars.Core.Data.Tags;
@@ -14,48 +14,33 @@ public sealed class HeroLoseConditionEvaluator(BattleEngineRegistry registry)
 	public bool IsDefeated(GameState state, GenericCard hero)
 	{
 		var pointer = GetPointer(hero);
+		IEntityCondition? entityCondition = null;
 
+		// C#
 		if (pointer.Resource is { } resourceId)
 		{
-			var condition = registry.EntityConditions.Create(resourceId);
-			if (condition is null)
+			entityCondition = registry.EntityConditions.Create(resourceId);
+		}
+
+		// Data driven
+		if (pointer.Definition is { } definition)
+		{
+			IExpression conditionExpression;
+			try
 			{
-				registry.Logger.Warn($"Unknown hero lose condition [{resourceId}] for hero [{hero.Id}]");
-				return UseDefault(state, hero);
+				conditionExpression = registry.DataTags.FromTag<IExpression>(definition);
+				entityCondition = new ExpressionCondition(conditionExpression, registry.DataDriven);
 			}
-
-			return condition.IsMet(state, hero.Id);
+			catch (Exception ex)
+			{
+				registry.Logger.Warn($"Could not parse lose_condition for hero [{hero.Id}]: {ex.Message}");
+			}
 		}
 
-		if (pointer.Definition is not { } definition)
+		if (entityCondition is not null)
+			return entityCondition.IsMet(state, hero.Id);
+		else
 			return UseDefault(state, hero);
-
-		IExpression conditionExpression;
-		try
-		{
-			conditionExpression = registry.DataTags.FromTag<IExpression>(definition);
-		}
-		catch (Exception ex)
-		{
-			registry.Logger.Warn($"Could not parse lose_condition for hero [{hero.Id}]: {ex.Message}");
-			return UseDefault(state, hero);
-		}
-
-		var context = new ScriptContext(state, registry.DataDriven);
-		context.PushScope();
-		try
-		{
-			context.DeclareVariable(ScriptBindings.Self, new ObjectRefTag(hero));
-			context.DeclareVariable(ScriptBindings.Owner, new ObjectRefTag(hero));
-			context.DeclareVariable(ScriptBindings.State, new ObjectRefTag(state));
-			context.DeclareVariable(ScriptBindings.Vars, new ObjectRefTag(context));
-
-			return context.Evaluate(conditionExpression).IsTruthy;
-		}
-		finally
-		{
-			context.PopScope();
-		}
 	}
 
 	private bool UseDefault(GameState state, GenericCard hero)

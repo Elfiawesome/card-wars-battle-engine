@@ -73,7 +73,7 @@ public sealed class AttackDefinitionTests
 		], CardWarsIds.Vanilla("texture/icon/attacks/registered"), "Registered", 2, true);
 		TestSupport.Definitions(registry).AttackDefinitions.Register(
 			CardWarsIds.Vanilla("attacks/registered"),
-			TestBootstrap.DataTags.ToTag(definition));
+			definition);
 
 		var card = new GenericCard(EntityId.New())
 		{

@@ -1,4 +1,5 @@
 using System.Linq;
+using CardWars.BattleEngine.Vanilla.Attacks;
 using CardWars.Client.scripts.core;
 using CardWars.Client.scripts.cardwars.registry;
 using CardWars.Core.Data.Tags;
@@ -145,10 +146,11 @@ public partial class StandardCardDisplay : CardDisplay
 					sideStatsContainer.Visible = true;
 					foreach (var spAtk in spAtks.OfType<CompoundTag>())
 					{
-						CompoundTag? attackDef;
-						if (spAtk.Has("definition"))
+						AttackDefinition? attackDef;
+						if (spAtk.GetCompound("definition") is { } inlineDefinition)
 						{
-							attackDef = spAtk.GetCompound("definition");
+							var dataTags = registry.GetExtension<BattleClientRuntime>()?.Engine.DataTags;
+							attackDef = dataTags?.FromTag<AttackDefinition>(inlineDefinition);
 						}
 						else
 						{
@@ -158,8 +160,8 @@ public partial class StandardCardDisplay : CardDisplay
 
 						if (attackDef is null) continue;
 
-						var aText = attackDef.GetString("name") ?? "";
-						var aTexture = registry.Resources.Instantiate<Texture>(ResourceId.Parse(attackDef.GetString("texture")))
+						var aText = attackDef.Name;
+						var aTexture = registry.Resources.Instantiate<Texture>(attackDef.Texture)
 							?? new ImageTexture();
 
 						spAtkItems.Add(new Godot.Collections.Dictionary()

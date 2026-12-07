@@ -1,6 +1,8 @@
 using CardWars.Vanilla.Shared;
 using CardWars.BattleEngine.Behaviour;
 using CardWars.BattleEngine.Behaviour.DataDriven;
+using CardWars.BattleEngine.Behaviour.DataDriven.Expressions;
+using CardWars.BattleEngine.Vanilla.Attacks;
 using CardWars.BattleEngine.Vanilla.Behaviour;
 using CardWars.BattleEngine.Vanilla.Behaviour.DataDriven.Expressions;
 using CardWars.BattleEngine.Vanilla.Behaviour.DataDriven.Instructions;
@@ -15,6 +17,7 @@ using CardWars.Core.Logging;
 using CardWars.Core.Registry;
 using CardWars.ModLoader;
 using CardWars.BattleEngine.registry;
+using CardWars.BattleEngine.Rules;
 
 namespace CardWars.BattleEngine.Vanilla;
 
@@ -117,6 +120,9 @@ public class VanillaMod : IBattleEngineMod
 
 		// --- Attack Definitions ---
 		RegisterAttackDefinitions(definitions, modContents, registry.DataTags, registry.Logger);
+
+		// --- Condition Definitions ---
+		RegisterConditionDefinitions(registry, modContents, registry.DataTags, registry.Logger);
 
 		// --- Register Ability Types ---
 		RegisterAbilityTypes(definitions, modContents, registry.DataTags, registry.Logger);
@@ -223,11 +229,28 @@ public class VanillaMod : IBattleEngineMod
 		{
 			if (content.Category.Length == 0 || content.Category[0] is not ("attacks" or "sp_atks")) continue;
 
-			var attack = content.ReadAs<CompoundTag>(dataTags);
-			if (attack is null) continue;
-
+			var attack = content.ReadAsObject<AttackDefinition>(dataTags);
 			definitions.AttackDefinitions.Register(content.Id, attack);
 			logger.Info($"Registered Attack: {content.Id}");
+		}
+	}
+
+	private static void RegisterConditionDefinitions(
+		BattleEngineRegistry registry,
+		IReadOnlyList<ModContentResult> modContents,
+		DataTagContext dataTags,
+		Logger logger)
+	{
+		foreach (var content in modContents)
+		{
+			if (content.Category.Length == 0 || content.Category[0] != "conditions") continue;
+			if (!content.Extension.Equals(".json", StringComparison.OrdinalIgnoreCase)) continue;
+
+			var expression = content.ReadAsObject<IExpression>(dataTags);
+			registry.EntityConditions.Register(
+				content.Id,
+				() => new ExpressionCondition(expression, registry.DataDriven));
+			logger.Info($"Registered Condition: {content.Id}");
 		}
 	}
 
