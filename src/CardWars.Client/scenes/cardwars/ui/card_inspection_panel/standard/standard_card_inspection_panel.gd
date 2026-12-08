@@ -3,7 +3,7 @@ extends MarginContainer
 @export var grid_container: Container
 @export var icon_texture: TextureRect
 @export var title_label: Label
-@export var content_label: Label
+@export var content_label: Control
 
 var card_rect: Rect2
 
@@ -38,7 +38,7 @@ func set_grid(items: Array, grid_width: int = 3) -> void:
 func set_content(title: String, texture: Texture2D, text: String, color: Color) -> void:
 	icon_texture.texture = texture
 	title_label.text = title
-	content_label.text = text
+	content_label.set("Text", text)
 	
 	$VBoxContainer/Top.color = color
 	$VBoxContainer/MarginContainer/MarginContainer/VBoxContainer/HBoxContainer/TextureRect.modulate = color

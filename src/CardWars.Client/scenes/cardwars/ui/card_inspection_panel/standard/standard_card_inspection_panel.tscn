@@ -4,14 +4,20 @@
 [ext_resource type="Shader" uid="uid://barudjfba1sse" path="res://assets/cardwars/shader/blur.gdshader" id="2_dqn7l"]
 [ext_resource type="Texture2D" uid="uid://c41agu56cgkoy" path="res://assets/cardwars/texture/icon/error.svg" id="3_66gck"]
 [ext_resource type="FontVariation" uid="uid://dfurxb3bwptnm" path="res://assets/cardwars/font/rajdhani/rajdhani.tres" id="4_1bhno"]
+[ext_resource type="Script" uid="uid://fioyctdu1xsk" path="res://scenes/core/ui/MoreRichTextLabel.cs" id="5_o23xf"]
 [ext_resource type="Script" uid="uid://cml7web851mlt" path="res://scenes/core/ui/data_container.gd" id="6_n55vb"]
 [ext_resource type="PackedScene" uid="uid://c0kxlqqmfr52" path="res://scenes/cardwars/ui/card_inspection_panel/standard/grid_tile.tscn" id="7_7di0a"]
+[ext_resource type="StyleBox" uid="uid://cgp57yy810fy1" path="res://scenes/core/ui/default_rich_stylebox.tres" id="8_style"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_30tpu"]
 shader = ExtResource("2_dqn7l")
 shader_parameter/blur_amount = 2.000000095
 shader_parameter/saturation = 1.6
 shader_parameter/tint = Color(0.03137255, 0.039215688, 0.08627451, 0.4509804)
+
+[sub_resource type="Theme" id="Theme_o23xf"]
+default_font = ExtResource("4_1bhno")
+default_font_size = 18
 
 [node name="StandardCardInspectionPanel" type="MarginContainer" unique_id=689193761 node_paths=PackedStringArray("grid_container", "icon_texture", "title_label", "content_label")]
 offset_right = 140.0
@@ -79,15 +85,15 @@ theme_override_constants/margin_bottom = 8
 [node name="HBoxContainer" type="HBoxContainer" parent="VBoxContainer/MarginContainer/MarginContainer/VBoxContainer/MarginContainer" unique_id=1375511234]
 layout_mode = 2
 
-[node name="ContentLabel" type="Label" parent="VBoxContainer/MarginContainer/MarginContainer/VBoxContainer/MarginContainer/HBoxContainer" unique_id=694992542]
+[node name="ContentLabel" type="Control" parent="VBoxContainer/MarginContainer/MarginContainer/VBoxContainer/MarginContainer/HBoxContainer" unique_id=694992542]
 custom_minimum_size = Vector2(100, 0)
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 1
-theme_override_fonts/font = ExtResource("4_1bhno")
-theme_override_font_sizes/font_size = 18
-text = "Error Text"
-autowrap_mode = 3
+theme = SubResource("Theme_o23xf")
+script = ExtResource("5_o23xf")
+DefaultPanelStyle = ExtResource("8_style")
+Text = "Error Text"
 
 [node name="MarginContainer" type="MarginContainer" parent="VBoxContainer/MarginContainer/MarginContainer/VBoxContainer/MarginContainer/HBoxContainer" unique_id=1017035070]
 layout_mode = 2
