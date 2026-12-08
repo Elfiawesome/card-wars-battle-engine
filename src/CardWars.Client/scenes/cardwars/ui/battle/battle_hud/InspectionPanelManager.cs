@@ -19,22 +19,15 @@ public partial class InspectionPanelManager : Control
 	private readonly List<Control> _inspectionPanels = [];
 	public VBoxContainer Container => GetNode<VBoxContainer>("VBoxContainer");
 
-	public void PopulatePanels(GenericCard card, BattleViewRegistry battleView, ClientRegistry clientRegistry)
+	public List<Control> AddPanels(List<CardInspectionData> inspectionDatas, BattleViewRegistry battleView, ClientRegistry clientRegistry)
 	{
-		// For now, all the details are hardcoded
-		List<CardInspectionData> panels = [
-			..GetPanelsData(PanelGroupings.Ability, card, clientRegistry),
-			..GetPanelsData(PanelGroupings.AbilityType, card, clientRegistry),
-			..GetPanelsData(PanelGroupings.SpAtks, card, clientRegistry)
-		];
-
-		if (panels.Count == 0) return;
-
-		foreach (var inspectionData in panels)
+		List<Control> panels = [];
+		foreach (var inspectionData in inspectionDatas)
 		{
 			var panel = AddPanel(inspectionData, battleView, clientRegistry);
-			if (panel == null) return;
+			if (panel is not null) panels.Add(panel);
 		}
+		return panels;
 	}
 
 	public Control? AddPanel(CardInspectionData inspectionData, BattleViewRegistry battleView, ClientRegistry clientRegistry)
@@ -74,17 +67,6 @@ public partial class InspectionPanelManager : Control
 		}
 	}
 
-	public void PopulateAndArrangePanels(
-		GenericCard card,
-		BattleViewRegistry battleView,
-		ClientRegistry clientRegistry,
-		Rect2 rect
-	)
-	{
-		PopulatePanels(card, battleView, clientRegistry);
-		ArrangePanels(rect);
-	}
-
 	public void ClearInspectionPanels()
 	{
 		foreach (var panel in _inspectionPanels)
@@ -120,6 +102,16 @@ public partial class InspectionPanelManager : Control
 		}
 
 		panel.Call("set_grid", cells, grid.Width);
+	}
+
+	public List<CardInspectionData> GetPanelsData(List<PanelGroupings> panelGroupings, GenericCard card, ClientRegistry registry)
+	{
+		List<CardInspectionData> cardInspectionDatas = [];
+		foreach (var pg in panelGroupings)
+		{
+			cardInspectionDatas.AddRange(GetPanelsData(pg, card, registry));
+		}
+		return cardInspectionDatas;
 	}
 
 	public List<CardInspectionData> GetPanelsData(PanelGroupings panelGroupings, GenericCard card, ClientRegistry registry)
@@ -169,7 +161,7 @@ public partial class InspectionPanelManager : Control
 						foreach (var tag in abilities.Items)
 						{
 							if (tag is not CompoundTag ability) continue;
-							
+
 							var desc = registry.KeywordsMap.Parse(ability.GetString("description"));
 
 							var typePointer = ability.GetString("ability_type");

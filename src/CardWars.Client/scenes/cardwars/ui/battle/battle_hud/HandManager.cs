@@ -221,7 +221,11 @@ public partial class HandManager : Control, IOverlayController
 		if (battle.CameraNode is not { } camera) return;
 
 		var rect = GetScreenRect(card3D, camera);
-		InspectionPanels?.PopulateAndArrangePanels(card, battleView, battle.Registry, rect);
+		InspectionPanels?.AddPanels(InspectionPanels.GetPanelsData([
+			InspectionPanelManager.PanelGroupings.Ability,
+			InspectionPanelManager.PanelGroupings.SpAtks,
+		], card, BattleInstance.Registry), battleView, BattleInstance.Registry);
+		InspectionPanels?.ArrangePanels(rect);
 	}
 
 	private static Rect2 GetScreenRect(Card3D card, Camera3D camera)
@@ -350,7 +354,10 @@ public partial class HandManager : Control, IOverlayController
 		if (BattleInstance.BattleView is not { } battleView || InspectionPanels is not { } manager) return;
 
 		manager.ZIndex = HoverZIndex;
-		manager.PopulatePanels(hoveredCard, battleView, BattleInstance.Registry);
+		manager.AddPanels(manager.GetPanelsData([
+			InspectionPanelManager.PanelGroupings.AbilityType,
+			InspectionPanelManager.PanelGroupings.SpAtks,
+		], hoveredCard, BattleInstance.Registry), battleView, BattleInstance.Registry);
 		manager.ArrangePanels(rect);
 	}
 }
