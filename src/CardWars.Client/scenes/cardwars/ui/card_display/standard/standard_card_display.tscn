@@ -70,8 +70,9 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 1
 
-[node name="TextureContainer" type="Control" parent="FrontContainer" unique_id=1654516441]
-clip_contents = true
+[node name="TextureContainer" type="ColorRect" parent="FrontContainer" unique_id=1654516441]
+clip_children = 1
+color = Color(0, 0, 0, 1)
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -80,7 +81,6 @@ grow_horizontal = 2
 grow_vertical = 2
 
 [node name="BackgroundArt" type="TextureRect" parent="FrontContainer/TextureContainer" unique_id=1775090872]
-clip_contents = true
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -91,7 +91,6 @@ expand_mode = 5
 stretch_mode = 6
 
 [node name="CharacterArt" type="TextureRect" parent="FrontContainer/TextureContainer" unique_id=1134226534]
-clip_contents = true
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
