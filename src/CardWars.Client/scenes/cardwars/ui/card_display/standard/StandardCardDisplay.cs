@@ -17,7 +17,7 @@ public partial class StandardCardDisplay : CardDisplay
 	[Export] TextureRect? BackgroundArt;
 	[Export] TextureRect? MainArt;
 	[Export] TextureRect? BackArt;
-	
+
 	// Top Header
 	[Export] Control? PtContainer;
 	[Export] Label? PtLabel;
@@ -28,10 +28,10 @@ public partial class StandardCardDisplay : CardDisplay
 	[Export] Label? CardTypeLabel;
 	[Export] TextureRect? BtmDivStarTexture;
 	[Export] TextureRect? BtmDivGradTexture;
-	
+
 	// SP ATK & Other sidebar stats
 	[Export] VBoxContainer? SideStatsContainer;
-	
+
 	// Bottom Stats
 	[Export] ColorRect? TopDivider;
 	[Export] MarginContainer? StatContainer;
@@ -119,6 +119,8 @@ public partial class StandardCardDisplay : CardDisplay
 					var abilityItems = new Godot.Collections.Array();
 					foreach (var tag in abilities.Items.OfType<CompoundTag>())
 					{
+						var aDesc = registry.KeywordsMap.Parse(tag.GetString("description"));
+
 						var aTypePointer = tag.GetString("ability_type");
 						CompoundTag? aType = definitions?.AbilityTypeDefinitions.Get(
 							ResourceId.Parse(aTypePointer)
@@ -130,7 +132,7 @@ public partial class StandardCardDisplay : CardDisplay
 
 						abilityItems.Add(new Godot.Collections.Dictionary
 						{
-							["description"] = tag.GetString("description"),
+							["description"] = aDesc,
 							["ability_type"] = aType.GetString("name"),
 							["color"] = new Color(aType.GetString("color")),
 							["texture"] = aTypeTex,

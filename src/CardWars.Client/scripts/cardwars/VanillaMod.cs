@@ -34,7 +34,7 @@ public class VanillaMod : IClientMod
 		// TODO: By right this shouldve been auto registered, not hard coded 
 		registry.UserInterface.Register(SharedIds.UI.StandardCardDisplay, "res://scenes/cardwars/ui/card_display/standard/standard_card_display.tscn");
 		registry.UserInterface.Register(SharedIds.UI.StandardCardInspectionPanel, "res://scenes/cardwars/ui/card_inspection_panel/standard/standard_card_inspection_panel.tscn");
-		
+
 		registry.UserInterface.Register(SharedIds.UI.LineArrow, "res://scenes/cardwars/ui/battle/annotation/line_arrow.tscn");
 		registry.UserInterface.Register(SharedIds.UI.TargetHighlight, "res://scenes/cardwars/ui/battle/annotation/target_highlight.tscn");
 		registry.UserInterface.Register(SharedIds.UI.BattleHandManager, "res://scenes/cardwars/ui/battle/battle_hud/hand_manager.tscn");
@@ -50,6 +50,12 @@ public class VanillaMod : IClientMod
 		registry.PromptOverlays.Register(SharedIds.Prompts.SelectHandCards, OverlayKind.Modal);
 		registry.PromptOverlays.Register(SharedIds.Prompts.SelectOption, OverlayKind.Modal);
 		registry.PromptOverlays.Register(SharedIds.Prompts.DeckSelection, OverlayKind.Modal);
+
+		// Lowk dunno how else to do this...
+		registry.KeywordsMap.Register("atk", "[panel modulate=#f87171][margin=2] ATK [img height=1em]res://assets/cardwars/texture/icon/stat/atk.svg[/img] [/margin][/panel]");
+		registry.KeywordsMap.Register("hp", "[panel modulate=#4ade80][margin=2] HP [img height=1em]res://assets/cardwars/texture/icon/stat/hp.svg[/img] [/margin][/panel]");
+		registry.KeywordsMap.Register("pt", "[panel modulate=8b5cf6][margin=2] Pt [img height=1em]res://assets/cardwars/texture/icon/stat/pt.svg[/img] [/margin][/panel]");
+		registry.KeywordsMap.Register("hrt", "[panel modulate=#059669][margin=2] HRT [img height=1em]res://assets/cardwars/texture/icon/stat/hrt.svg[/img] [/margin][/panel]");
 
 		// Set display
 		BattleViewRegistry.DefaultCardDisplay = SharedIds.UI.StandardCardDisplay;

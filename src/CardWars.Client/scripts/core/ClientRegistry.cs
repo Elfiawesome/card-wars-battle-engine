@@ -1,3 +1,4 @@
+using CardWars.Client.scripts.cardwars.registry;
 using CardWars.Client.scripts.core.packet;
 using CardWars.Client.scripts.core.registry;
 using CardWars.Client.scripts.core.ui;
@@ -13,4 +14,5 @@ public class ClientRegistry : ExtensibleRegistry
 	public SceneRegistry<ResourceId> GameObjects { get; } = new();
 	public ResourceRegistry<ResourceId> Resources { get; } = new();
 	public Registry<ResourceId, OverlayKind> PromptOverlays { get; } = new();
+	public KeywordMapRegistry KeywordsMap { get; } = new();
 }

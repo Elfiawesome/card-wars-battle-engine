@@ -169,6 +169,8 @@ public partial class InspectionPanelManager : Control
 						foreach (var tag in abilities.Items)
 						{
 							if (tag is not CompoundTag ability) continue;
+							
+							var desc = registry.KeywordsMap.Parse(ability.GetString("description"));
 
 							var typePointer = ability.GetString("ability_type");
 							var abilityType = string.IsNullOrWhiteSpace(typePointer)
@@ -184,7 +186,7 @@ public partial class InspectionPanelManager : Control
 
 							panelDataList.Add(new CardInspectionData(
 								title,
-								ability?.GetString("description") ?? "",
+								desc,
 								textureId,
 								null,
 								abilityType?.GetString("color") ?? "#ffffff"
