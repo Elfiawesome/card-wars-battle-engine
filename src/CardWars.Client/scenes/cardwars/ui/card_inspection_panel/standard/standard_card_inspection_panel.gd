@@ -38,7 +38,11 @@ func set_grid(items: Array, grid_width: int = 3) -> void:
 func set_content(title: String, texture: Texture2D, text: String, color: Color) -> void:
 	icon_texture.texture = texture
 	title_label.text = title
-	content_label.set("Text", text)
+	if text == "":
+		content_label.visible = false;
+	else:
+		content_label.visible = true;
+		content_label.set("Text", text)
 	
 	$VBoxContainer/Top.color = color
 	$VBoxContainer/MarginContainer/MarginContainer/VBoxContainer/HBoxContainer/TextureRect.modulate = color

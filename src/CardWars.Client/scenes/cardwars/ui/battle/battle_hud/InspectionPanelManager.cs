@@ -197,7 +197,7 @@ public partial class InspectionPanelManager : Control
 							var attack = new AttackProfile(true, resolver.GetAttackDefinitionFromPointer(tag));
 							var title = attack.Definition.Name;
 							var charge = attack.Definition.ChargeCost;
-							var text = attack.Definition.Bypass ? $"CHARGE {charge} · BYPASS" : $"CHARGE {charge}"; ;
+							var text =  ""; // attack.Definition.Bypass ? $"CHARGE {charge} · BYPASS" : $"CHARGE {charge}"; ; // <- ts is confusing for player
 
 							panelDataList.Add(new CardInspectionData(
 								title, text, attack.Definition.Texture, attack.RenderPattern(3)
