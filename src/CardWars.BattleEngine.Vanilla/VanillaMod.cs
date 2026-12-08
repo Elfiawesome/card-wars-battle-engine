@@ -348,27 +348,6 @@ public class VanillaMod : IBattleEngineMod
 					if (!unitDataTag.Has("target_filter") && definitions.DefaultUnitTargetFilter is { } targetFilter)
 						unitDataTag.Set("target_filter", dataTags.ToTag(targetFilter));
 
-					// Set unit card's abilities
-					// var abilities = unitDataTag.GetList("abilities");
-					// if (abilities is ListTag { })
-					// {
-					// 	foreach (var a in abilities)
-					// 	{
-					// 		if (a is CompoundTag ability)
-					// 		{
-					// 			var abilityType = ability.Get<StringTag>("ability_type")?.Value ?? "";
-					// 			var abilityTypeId = registry.AbilityTypeDefinitions.Get(ResourceId.Parse(abilityType));
-					// 			if (abilityTypeId is { })
-					// 			{
-					// 				ability.Remove("ability_type");
-					// 				ability.Set("ability_type", abilityTypeId.GetString("name", ""));
-					// 				ability.Set("color", abilityTypeId.GetString("color", ""));
-					// 				ability.Set("texture", abilityTypeId.GetString("texture", ""));
-					// 			}
-					// 		}
-					// 	}
-					// }
-
 					definitions.CardDefinitions.Register(content.Id, unitDataTag);
 					logger.Info($"Registered Unit Card: {content.Id}");
 					break;
