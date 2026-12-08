@@ -4,6 +4,7 @@ using CardWars.BattleEngine.Behaviour.DataDriven;
 using CardWars.BattleEngine.Behaviour.DataDriven.Expressions;
 using CardWars.BattleEngine.Vanilla.Attacks;
 using CardWars.BattleEngine.Vanilla.Behaviour;
+using CardWars.BattleEngine.Vanilla.Cws;
 using CardWars.BattleEngine.Vanilla.Behaviour.DataDriven.Expressions;
 using CardWars.BattleEngine.Vanilla.Behaviour.DataDriven.Instructions;
 using CardWars.BattleEngine.Vanilla.Block;
@@ -124,6 +125,9 @@ public class VanillaMod : IBattleEngineMod
 		// --- Condition Definitions ---
 		RegisterConditionDefinitions(registry, modContents, registry.DataTags, registry.Logger);
 
+		// --- Function Definitions ---
+		RegisterFunctionDefinitions(registry, modContents, registry.Logger);
+
 		// --- Register Ability Types ---
 		RegisterAbilityTypes(definitions, modContents, registry.DataTags, registry.Logger);
 
@@ -140,9 +144,23 @@ public class VanillaMod : IBattleEngineMod
 		foreach (var content in modContents)
 		{
 			if (content.Category.Length == 0 || content.Category[0] != "behaviours") continue;
-			if (!content.Extension.Equals(".json", StringComparison.OrdinalIgnoreCase)) continue;
 
-			var definition = content.ReadAsObject<BehaviourDefinition>(dataTags);
+			BehaviourDefinition definition;
+			try
+			{
+				definition = content.Extension.ToLowerInvariant() switch
+				{
+					".json" => content.ReadAsObject<BehaviourDefinition>(dataTags),
+					".cws" => CwsCompiler.CompileBehaviour(content.ReadAllText(), content.Id.Namespace, content.Id.ToString()),
+					_ => throw new NotSupportedException($"Unsupported behaviour content extension [{content.Extension}]")
+				};
+			}
+			catch (Exception ex) when (ex is CwsSyntaxException or NotSupportedException)
+			{
+				logger.Error(ex.Message);
+				continue;
+			}
+
 			registry.Behaviours.Register(content.Id, () => new ScriptBehaviour(definition, registry.DataDriven));
 			logger.Info($"Registered Behaviour Definition: {content.Id}");
 		}
@@ -244,13 +262,58 @@ public class VanillaMod : IBattleEngineMod
 		foreach (var content in modContents)
 		{
 			if (content.Category.Length == 0 || content.Category[0] != "conditions") continue;
-			if (!content.Extension.Equals(".json", StringComparison.OrdinalIgnoreCase)) continue;
 
-			var expression = content.ReadAsObject<IExpression>(dataTags);
+			IExpression expression;
+			try
+			{
+				expression = content.Extension.ToLowerInvariant() switch
+				{
+					".json" => content.ReadAsObject<IExpression>(dataTags),
+					".cws" => CwsCompiler.CompileExpression(content.ReadAllText(), content.Id.Namespace, content.Id.ToString()),
+					_ => throw new NotSupportedException($"Unsupported condition content extension [{content.Extension}]")
+				};
+			}
+			catch (Exception ex) when (ex is CwsSyntaxException or NotSupportedException)
+			{
+				logger.Error(ex.Message);
+				continue;
+			}
+
 			registry.EntityConditions.Register(
 				content.Id,
 				() => new ExpressionCondition(expression, registry.DataDriven));
 			logger.Info($"Registered Condition: {content.Id}");
+		}
+	}
+
+	private static void RegisterFunctionDefinitions(
+		BattleEngineRegistry registry,
+		IReadOnlyList<ModContentResult> modContents,
+		Logger logger)
+	{
+		foreach (var content in modContents)
+		{
+			if (content.Category.Length == 0 || content.Category[0] != "functions") continue;
+
+			if (!content.Extension.Equals(".cws", StringComparison.OrdinalIgnoreCase))
+			{
+				logger.Warn($"Unsupported function content extension [{content.Extension}] for [{content.Id}]");
+				continue;
+			}
+
+			try
+			{
+				var definition = CwsCompiler.CompileFunction(
+					content.ReadAllText(),
+					content.Id.Namespace,
+					content.Id.ToString());
+				registry.DataDriven.Functions.Register(content.Id, new CwsExpressionFunction(definition));
+				logger.Info($"Registered Function Definition: {content.Id}");
+			}
+			catch (CwsSyntaxException ex)
+			{
+				logger.Error(ex.Message);
+			}
 		}
 	}
 

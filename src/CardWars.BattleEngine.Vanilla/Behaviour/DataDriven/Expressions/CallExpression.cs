@@ -23,10 +23,10 @@ public sealed class CallExpressionHandler : IExpressionHandler<CallExpression>
 			return new NullTag();
 		}
 
-		var arguments = new List<DataTag>();
-		foreach (var (_, argument) in request.Arguments ?? [])
+		var arguments = new Dictionary<string, DataTag>();
+		foreach (var (name, argument) in request.Arguments ?? [])
 		{
-			arguments.Add(context.Evaluate(argument));
+			arguments[name] = context.Evaluate(argument);
 		}
 
 		return function.Invoke(context, arguments);

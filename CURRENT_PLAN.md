@@ -25,7 +25,7 @@ This plan covers:
 - `ContentPointer` resolution
 - `.json` and `.cws` content parity
 - CWS expression/instruction compilation
-- functions and inline scripts
+- functions
 - updating current consumers such as behaviours, attacks, and hero lose conditions
 - performance and validation requirements
 
@@ -182,8 +182,7 @@ Keep `ContentPointer` as a data-only reference:
 ```csharp
 public readonly record struct ContentPointer(
     [DataTag("resource")] ResourceId? Resource = null,
-    [DataTag("definition")] CompoundTag? Definition = null,
-    [DataTag("script")] string? Script = null
+    [DataTag("definition")] CompoundTag? Definition = null
 );
 ```
 
@@ -191,7 +190,6 @@ Resolution rules:
 
 - `Resource`: resolve through the existing domain registry using the content ID.
 - `Definition`: parse the inline JSON definition into the domain's typed definition.
-- `Script`: compile the inline CWS source into the domain's typed definition.
 
 The resolver belongs to the consumer/domain. A behaviour does not use an attack resolver, and an attack does not use a behaviour resolver.
 
@@ -250,23 +248,7 @@ The corresponding `.json` files are valid alternatives and must produce the same
 
 The CWS compiler belongs in the battle-engine data-driven layer, not in the Godot client.
 
-### 7. Inline scripts
-
-Inline CWS uses an explicit wrapper instead of making every string implicitly executable:
-
-```json
-{
-  "script": "candidate is entity_type('unit_slot')"
-}
-```
-
-For an `IExpression` field, this becomes a `ScriptExpression` containing the source. Its handler compiles and caches the source in the session-owned script cache.
-
-For a `ContentPointer`, use the `Script` field directly.
-
-No implicit string-to-script conversion should exist in `DataTagContext`.
-
-### 8. Functions
+### 7. Functions
 
 Functions are content-provided or C#-provided implementations of `IDataDrivenFunction`.
 
@@ -415,13 +397,11 @@ Tasks:
 
 - Implement lexer/parser/source-location errors.
 - Compile expressions into the existing `IExpression` records.
-- Add `ScriptExpression` and its cached handler.
 - Validate unknown variables/functions and malformed expressions at load time.
 
 Acceptance:
 
 - CWS expressions evaluate identically to equivalent JSON expressions.
-- Inline `{ "script": "..." }` works in expression fields.
 - Parse errors identify file and location.
 
 ### Phase 5 — CWS instructions, behaviours, and functions
@@ -474,7 +454,6 @@ Acceptance:
 - `ModRepository` currently loads all content before some code registration; the new load-order guarantee requires restructuring this pipeline.
 - Existing expression/instruction types live in the battle-engine data-driven layer; CWS compiler placement must not create a client or Godot dependency.
 - Provider override ordering can become confusing; logs must always identify source mod, load order, and file extension.
-- Inline scripts can bypass load-time validation if not compiled at an appropriate boundary; cache and validate deterministically.
 - C# fast-path providers and content definitions need one common resolution model, or precedence will become inconsistent.
 - DataTag reflection parsing remains a performance risk if cached definitions are not reused.
 
@@ -512,7 +491,7 @@ The plan is complete only when:
 - registration order works across C#, JSON, and CWS
 - ContentPointer resolves all existing consumers
 - JSON/CWS parity is tested
-- inline scripts and functions work
+- functions work
 - performance is measured
 - no legacy path remains
 - docs match the implementation
@@ -522,4 +501,10 @@ The plan is complete only when:
 - Phase 0 (baseline/docs) complete.
 - Phase 1 (mandatory namespaced content, load-order metadata, same-mod duplicate errors, content migration) complete.
 - Phase 2 complete: factory overloads, content behaviours through `Behaviours`, typed attack definitions, content attack loading, shared `ExpressionCondition`, and content condition loading are implemented and tested.
-- Build, 144 tests, headless startup, and an integrated battle load pass.
+- CWS lexer, parser, expression compiler, instruction compiler, source diagnostics, and load-time `.cws` registration for behaviours and conditions are implemented.
+- CWS expression-bodied functions compile into the existing function registry, including named-argument binding; instruction-bodied content functions and JSON function definitions remain.
+- Inline script wrappers and their runtime cache were intentionally removed; CWS is loaded and compiled only from content files.
+- Phase 3 is partially complete: CWS works for behaviours, conditions, and functions; standalone expression content and JSON function definitions remain.
+- Phase 4 is complete for the initial expression surface, with CWS/JSON AST round-trip coverage.
+- Phase 5 is partially complete for behaviours and expression-bodied functions; instruction-bodied functions remain.
+- Build, 157 tests, headless startup, and an integrated battle load pass.

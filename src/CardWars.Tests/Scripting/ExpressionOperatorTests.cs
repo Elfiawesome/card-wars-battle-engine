@@ -156,7 +156,7 @@ public sealed class ExpressionOperatorTests
 
 	private sealed class SumFunction : IDataDrivenFunction
 	{
-		public DataTag Invoke(ScriptContext context, IReadOnlyList<DataTag> arguments)
-			=> new IntTag(arguments.OfType<IntTag>().Sum(tag => tag.Value));
+		public DataTag Invoke(ScriptContext context, IReadOnlyDictionary<string, DataTag> arguments)
+			=> new IntTag(arguments.Values.OfType<IntTag>().Sum(tag => tag.Value));
 	}
 }
