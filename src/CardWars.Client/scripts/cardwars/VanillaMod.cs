@@ -66,11 +66,13 @@ public class VanillaMod : IClientMod
 		BattleViewRegistry.EntityScene.Register(SharedIds.Entities.Battlefield, "res://scenes/cardwars/instance/battle/entities/battlefield_node.tscn");
 		BattleViewRegistry.EntityScene.Register(SharedIds.Entities.UnitSlot, "res://scenes/cardwars/instance/battle/entities/unit_slot_node.tscn");
 		BattleViewRegistry.EntityScene.Register(SharedIds.Entities.Card, "res://scenes/cardwars/instance/battle/entities/card_3d.tscn");
+		BattleViewRegistry.EntityScene.Register(SharedIds.Entities.StatusEffect, "res://scenes/cardwars/instance/battle/entities/status_effect_node_3d.tscn");
 
 		// Entity View Handlers: How the node structure/heritance is like
 		BattleViewRegistry.EntityViewHandlers.Register(new BattlefieldViewHandler());
 		BattleViewRegistry.EntityViewHandlers.Register(new UnitSlotViewHandler());
 		BattleViewRegistry.EntityViewHandlers.Register(new CardViewHandler());
+		BattleViewRegistry.EntityViewHandlers.Register(new StatusEffectViewHandler());
 
 		// Layout Handler: Sets default positions, no animation
 		BattleViewRegistry.DefaultLayoutId = CardWarsIds.Vanilla("default");

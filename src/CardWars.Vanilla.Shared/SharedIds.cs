@@ -37,6 +37,7 @@ public static class SharedIds
 		public static readonly ResourceId Battlefield = CardWarsIds.Vanilla("battle/entity/battlefield");
 		public static readonly ResourceId UnitSlot = CardWarsIds.Vanilla("battle/entity/unit_slot");
 		public static readonly ResourceId Card = CardWarsIds.Vanilla("battle/entity/card");
+		public static readonly ResourceId StatusEffect = CardWarsIds.Vanilla("battle/entity/status_effect");
 		public static readonly ResourceId Player = CardWarsIds.Vanilla("battle/entity/player");
 		public static readonly ResourceId Deck = CardWarsIds.Vanilla("battle/entity/deck");
 	}

@@ -9,6 +9,7 @@ namespace CardWars.Client.scenes.cardwars.instance.battle.entities;
 public partial class Card3D : EntityNode3D
 {
 	public SubViewport? CardViewport => GetNode<SubViewport>("CardViewport");
+	public Node3D? StatusEffectAnchor => GetNodeOrNull<Node3D>("StatusEffectAnchor");
 	public Area3D? CollisionBox => GetNode<Area3D>("Area3D");
 	public CollisionShape3D? CollisionShape => GetNode<CollisionShape3D>("Area3D/CollisionShape3D");
 	public BoxShape3D BoxShape = new();
@@ -46,6 +47,14 @@ public partial class Card3D : EntityNode3D
 			display.SetData(card.Data, registry);
 			display.SetDisplay(CardDisplay.DisplayType.Simplified);
 			BoxShape.Size = new Vector3(display.Size.X, 100.0f, display.Size.Y) / 100f;
+
+			if (StatusEffectAnchor is not null && CollisionBox is not null)
+				StatusEffectAnchor.Position = new Vector3(
+					0f,
+					0.05f,
+					display.Size.Y / 100f / 2 * CollisionBox.Scale.Y
+				);
+
 			if (CardViewport is not null) CardViewport.Size = (Vector2I)display.Size;
 		}
 	}

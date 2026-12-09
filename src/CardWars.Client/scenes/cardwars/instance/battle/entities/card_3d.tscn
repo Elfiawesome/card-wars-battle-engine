@@ -12,6 +12,9 @@ script = ExtResource("2_card3d")
 transform = Transform3D(0.05, 0, 0, 0, -2.1855695e-09, 0.05, 0, -0.05, -2.1855695e-09, 0, 0, 0)
 texture = SubResource("ViewportTexture_30tpu")
 
+[node name="StatusEffectAnchor" type="Node3D" parent="." unique_id=1053155083]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.05, 0.55)
+
 [node name="CardViewport" type="SubViewport" parent="." unique_id=1053155082]
 transparent_bg = true
 size = Vector2i(1408, 1968)

@@ -517,3 +517,5 @@ The plan is complete only when:
 - Added Burn, Stun, and Taunt status behaviours and CWS presets. DEF temporarily uses the immunity icon.
 - Batch A and status tests pass; 166 tests total.
 - Next: freeze/poison/dodge/fragile/immunity statuses and Batch B abilities (Fastpass, Kernel Pult, Assault Destroyer).
+
+- Status effect display: StatusEffectNode3D icons are arranged under each card by StatusEffectViewHandler using Card3D.StatusEffectAnchor. 
