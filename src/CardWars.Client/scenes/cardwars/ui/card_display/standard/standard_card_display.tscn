@@ -72,13 +72,13 @@ mouse_filter = 1
 
 [node name="TextureContainer" type="ColorRect" parent="FrontContainer" unique_id=1654516441]
 clip_children = 1
-color = Color(0, 0, 0, 1)
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
+color = Color(0, 0, 0, 1)
 
 [node name="BackgroundArt" type="TextureRect" parent="FrontContainer/TextureContainer" unique_id=1775090872]
 layout_mode = 1
@@ -389,6 +389,7 @@ theme_override_constants/margin_bottom = 24
 [node name="ColorRect" type="ColorRect" parent="FrontContainer/InfoContainer/BottomInfoContainer/MainInfoContainer/MainInfoContainer/DividerContainer" unique_id=1280221738]
 custom_minimum_size = Vector2(1, 1)
 layout_mode = 2
+mouse_filter = 1
 color = Color(1, 1, 1, 0.118)
 
 [node name="FlavourTextLabel" type="Label" parent="FrontContainer/InfoContainer/BottomInfoContainer/MainInfoContainer/MainInfoContainer" unique_id=987717512]
