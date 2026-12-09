@@ -1,0 +1,26 @@
+on event @cardwars:unit_attack_event {
+	if event.attacker_id == self.owner_card_id {
+		event.is_cancelled = true;
+	}
+}
+
+on event @cardwars:end_of_turn_tick_event {
+	if self.data.turns > 0 {
+		let remaining = self.data.turns - 1;
+		stage new @cardwars:set_status_effect_data_block {
+			status_effect_id: self.id,
+			path: "turns",
+			value: remaining
+		};
+
+		if remaining <= 0 {
+			stage new @cardwars:detach_status_effect_block {
+				card_id: self.owner_card_id,
+				status_effect_id: self.id
+			};
+			stage new @cardwars:remove_entity_block {
+				entity_id: self.id
+			};
+		}
+	}
+}

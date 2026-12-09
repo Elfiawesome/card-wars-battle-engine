@@ -1,0 +1,22 @@
+on event @cardwars:round_ended_event {
+	stage new @cardwars:set_card_data_block {
+		target_id: self.id,
+		path: "atk",
+		value: self.atk * 2
+	};
+	stage new @cardwars:set_card_data_block {
+		target_id: self.id,
+		path: "atk_max",
+		value: self.atk_max * 2
+	};
+	stage new @cardwars:set_card_data_block {
+		target_id: self.id,
+		path: "hp",
+		value: self.hp * 2
+	};
+	stage new @cardwars:set_card_data_block {
+		target_id: self.id,
+		path: "hp_max",
+		value: self.hp_max * 2
+	};
+}

@@ -177,12 +177,15 @@ internal sealed class CwsParser
 		if (!Match(CwsTokenKind.Equals))
 			throw Error("Expected a statement", Current);
 
-		if (expression is not VariableExpression variable)
-			throw Error("Only variables can be assigned", Current);
-
 		var value = ParseExpression();
 		Expect(CwsTokenKind.Semicolon, "Expected ';' after assignment");
-		return new SetInstruction(variable.Name, value);
+
+		return expression switch
+		{
+			VariableExpression variable => new SetInstruction(variable.Name, value),
+			MemberExpression member => new SetMemberInstruction(member.Target, member.Member, value),
+			_ => throw Error("Only variables and members can be assigned", Current)
+		};
 	}
 
 	private IInstruction ParseIf()

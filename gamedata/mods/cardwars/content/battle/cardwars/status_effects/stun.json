@@ -1,0 +1,13 @@
+{
+	"name": "Stun",
+	"texture": "cardwars:texture/icon/status_effects/stun",
+	"color": "#38bdf8",
+	"behaviours": [
+		{
+			"resource": "cardwars:behaviours/status_effects/stun"
+		}
+	],
+	"data": {
+		"turns": 1
+	}
+}

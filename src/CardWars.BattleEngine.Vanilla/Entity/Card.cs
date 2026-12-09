@@ -17,6 +17,7 @@ public class GenericCard(EntityId id) : IEntity, IParentableEntity
 	public bool IsPlayed => (OwnerPlayerId is null) && (OwnerUnitSlotId is not null || OwnerBattlefieldId is not null);
 
 	[DataTag] public CompoundTag Data { get; set; } = new();
+	[DataTag] public List<EntityId> StatusEffectIds { get; } = [];
 
 	public string CardType => Data.GetString("card_type");
 
@@ -60,7 +61,7 @@ public class GenericCard(EntityId id) : IEntity, IParentableEntity
 	{
 		var result = new List<ContentPointer>();
 
-		if (Data.GetList("abilities") is { } abilities)
+		if (IsPlayed && Data.GetList("abilities") is { } abilities)
 		{
 			foreach (var item in abilities.Items.OfType<CompoundTag>())
 			{

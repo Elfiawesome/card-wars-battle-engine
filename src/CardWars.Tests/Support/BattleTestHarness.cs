@@ -1,4 +1,5 @@
 using CardWars.BattleEngine.State;
+using CardWars.BattleEngine.registry;
 using CardWars.BattleEngine.Vanilla.Entity;
 using CardWars.BattleEngine.Vanilla.Features;
 using CardWars.Core.Data.Tags;
@@ -28,10 +29,13 @@ internal sealed class BattleTestHarness
 		Player2Id = player2Id;
 	}
 
-	public static BattleTestHarness Create(Action<ResourceId, CompoundTag>? configureCards = null)
+	public static BattleTestHarness Create(
+		Action<ResourceId, CompoundTag>? configureCards = null,
+		Action<BattleEngineRegistry>? configureRegistry = null)
 	{
 		var registry = TestSupport.CreateRegistry();
 		TestCards.RegisterStarterDeck(registry, configureCards);
+		configureRegistry?.Invoke(registry);
 
 		var engine = new BattleEngine.BattleEngine(registry);
 		var player1Id = EntityId.New();

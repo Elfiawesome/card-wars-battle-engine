@@ -6,6 +6,7 @@ using CardWars.BattleEngine.Vanilla.Attacks;
 using CardWars.BattleEngine.Vanilla.Behaviour;
 using CardWars.BattleEngine.Vanilla.Cws;
 using CardWars.BattleEngine.Vanilla.Behaviour.DataDriven.Expressions;
+using CardWars.BattleEngine.Vanilla.Behaviour.DataDriven.Functions;
 using CardWars.BattleEngine.Vanilla.Behaviour.DataDriven.Instructions;
 using CardWars.BattleEngine.Vanilla.Block;
 using CardWars.BattleEngine.Vanilla.Features;
@@ -33,7 +34,9 @@ public class VanillaMod : IBattleEngineMod
 		registry.StateInitializer = new CardWarsStateInitializer();
 		registry.GameOverPolicy = new CardWarsGameOverPolicy();
 		registry.InputPolicy = new CardWarsInputPolicy();
-		registry.EntityBehaviourProviders.Register(typeof(GenericCard), new CardWarsBehaviourProvider(registry.DataTags));
+		var behaviourProvider = new CardWarsBehaviourProvider(registry.DataTags);
+		registry.EntityBehaviourProviders.Register(typeof(GenericCard), behaviourProvider);
+		registry.EntityBehaviourProviders.Register(typeof(StatusEffect), behaviourProvider);
 
 		// --- Input Handlers ---
 		registry.InputHandlers.Register(new PlayerJoinedRequestInputHandler());
@@ -48,6 +51,7 @@ public class VanillaMod : IBattleEngineMod
 		registry.EventHandlers.Register(new PlayerJoinedEventHandler());
 		registry.EventHandlers.Register(new TurnEndedEventHandler());
 		registry.EventHandlers.Register(new PhaseEndedEventHandler());
+		registry.EventHandlers.Register(new EndOfTurnTickEventHandler());
 		registry.EventHandlers.Register(new RoundEndedEventHandler());
 		registry.EventHandlers.Register(new UnitDiedEventHandler());
 		registry.EventHandlers.Register(new HeroDiedEventHandler());
@@ -102,6 +106,10 @@ public class VanillaMod : IBattleEngineMod
 		registry.BlockHandlers.Register(new SetGameOutcomeBlockHandler());
 		registry.BlockHandlers.Register(new SetGameRuleBlockHandler());
 		registry.BlockHandlers.Register(new UpdateTurnStateBlockHandler());
+		registry.BlockHandlers.Register(new InstantiateStatusEffectBlockHandler());
+		registry.BlockHandlers.Register(new AttachStatusEffectBlockHandler());
+		registry.BlockHandlers.Register(new DetachStatusEffectBlockHandler());
+		registry.BlockHandlers.Register(new SetStatusEffectDataBlockHandler());
 
 		// --- Behaviours ---
 		registry.Behaviours.Register<SummonUnitCardToUnitSlotBehaviour>(CardWarsIds.Vanilla("summon_unit_card_to_unit_slot_behaviour"));
@@ -121,6 +129,9 @@ public class VanillaMod : IBattleEngineMod
 
 		// --- Attack Definitions ---
 		RegisterAttackDefinitions(definitions, modContents, registry.DataTags, registry.Logger);
+
+		// --- Status Effect Definitions ---
+		RegisterStatusEffectDefinitions(definitions, modContents, registry.DataTags, registry.Logger);
 
 		// --- Condition Definitions ---
 		RegisterConditionDefinitions(registry, modContents, registry.DataTags, registry.Logger);
@@ -169,6 +180,8 @@ public class VanillaMod : IBattleEngineMod
 	private static void RegisterDataDriven(BattleEngineRegistry registry)
 	{
 		var dataDriven = registry.DataDriven;
+		dataDriven.Functions.Register(CardWarsIds.Vanilla("new_entity_id"), new NewEntityIdFunction());
+		dataDriven.Functions.Register(CardWarsIds.Vanilla("status_effect_data"), new StatusEffectDataFunction(registry));
 
 		dataDriven.ExpressionHandlers.Register(new LiteralExpressionHandler());
 		dataDriven.ExpressionHandlers.Register(new VariableExpressionHandler());
@@ -199,6 +212,7 @@ public class VanillaMod : IBattleEngineMod
 
 		dataDriven.InstructionHandlers.Register(new DeclarationInstructionHandler());
 		dataDriven.InstructionHandlers.Register(new SetInstructionHandler());
+		dataDriven.InstructionHandlers.Register(new SetMemberInstructionHandler());
 		dataDriven.InstructionHandlers.Register(new IfInstructionHandler());
 		dataDriven.InstructionHandlers.Register(new WhileInstructionHandler());
 		dataDriven.InstructionHandlers.Register(new ForInstructionHandler());
@@ -250,6 +264,25 @@ public class VanillaMod : IBattleEngineMod
 			var attack = content.ReadAsObject<AttackDefinition>(dataTags);
 			definitions.AttackDefinitions.Register(content.Id, attack);
 			logger.Info($"Registered Attack: {content.Id}");
+		}
+	}
+
+	private static void RegisterStatusEffectDefinitions(
+		CardWarsDefinitions definitions,
+		IReadOnlyList<ModContentResult> modContents,
+		DataTagContext dataTags,
+		Logger logger)
+	{
+		foreach (var content in modContents)
+		{
+			if (content.Category.Length == 0 || content.Category[0] != "status_effects") continue;
+			if (!content.Extension.Equals(".json", StringComparison.OrdinalIgnoreCase)) continue;
+
+			var status = content.ReadAs<CompoundTag>(dataTags);
+			if (status is null) continue;
+
+			definitions.StatusEffectDefinitions.Register(content.Id, status);
+			logger.Info($"Registered Status Effect: {content.Id}");
 		}
 	}
 

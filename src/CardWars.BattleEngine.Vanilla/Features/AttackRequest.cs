@@ -102,12 +102,15 @@ public class UnitAttackEvent : IEvent
 {
 	[DataTag] public EntityId AttackerId { get; set; }
 	[DataTag] public EntityId TargetId { get; set; }
+	[DataTag] public bool IsCancelled { get; set; }
 }
 
 public class UnitAttackEventHandler : IEventHandler<UnitAttackEvent>
 {
 	public void Handle(Transaction context, UnitAttackEvent request)
 	{
+		if (request.IsCancelled) return;
+
 		var state = context.State;
 
 		// Check if Attacker & Target Unit are valid
@@ -171,6 +174,7 @@ public class UnitAttackEventHandler : IEventHandler<UnitAttackEvent>
 }
 
 
+[DataTagType()]
 public class UnitTakeDamageEvent : IEvent
 {
 	[DataTag] public int Amt { get; set; }

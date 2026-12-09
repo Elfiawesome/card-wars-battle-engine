@@ -11,33 +11,14 @@ using CardWars.Vanilla.Shared;
 
 namespace CardWars.BattleEngine.Vanilla.Features;
 
+// --- 1. Turn Ended ---
+// Process which phase ended and orchestrate the rest
 [DataTagType()]
 public class TurnEndedEvent : IEvent
 {
 	[DataTag] public EntityId PlayerId { get; set; }
 	[DataTag] public TurnPhase Phase { get; set; }
 	[DataTag] public int TurnNumber { get; set; }
-}
-
-[DataTagType()]
-public class PhaseEndedEvent : IEvent
-{
-	[DataTag] public TurnPhase EndedPhase { get; set; }
-	[DataTag] public TurnPhase NextPhase { get; set; }
-	[DataTag] public required TurnState TurnState { get; set; }
-}
-
-[DataTagType()]
-public class RoundEndedEvent : IEvent
-{
-	[DataTag] public required TurnState TurnState { get; set; }
-}
-
-[DataTagType()]
-public class EndTurnEvent : IEvent
-{
-	[DataTag] public required TurnState TurnState { get; set; }
-	[DataTag] public bool PhaseChanged { get; set; }
 }
 
 public class TurnEndedEventHandler : IEventHandler<TurnEndedEvent>
@@ -84,7 +65,7 @@ public class TurnEndedEventHandler : IEventHandler<TurnEndedEvent>
 
 			if (endedPhase == TurnPhase.Attacking && newTurnState.Phase == TurnPhase.Setup)
 			{
-				context.QueueEvent(new RoundEndedEvent() { TurnState = newTurnState });
+				context.QueueEvent(new EndOfTurnTickEvent() { TurnState = newTurnState });
 				return;
 			}
 		}
@@ -93,11 +74,46 @@ public class TurnEndedEventHandler : IEventHandler<TurnEndedEvent>
 	}
 }
 
+
+// 2. --- Phase Ended --- 
+// When ending a phase. Not used by handlers
+[DataTagType()]
+public class PhaseEndedEvent : IEvent
+{
+	[DataTag] public TurnPhase EndedPhase { get; set; }
+	[DataTag] public TurnPhase NextPhase { get; set; }
+	[DataTag] public required TurnState TurnState { get; set; }
+}
+
 public class PhaseEndedEventHandler : IEventHandler<PhaseEndedEvent>
 {
 	public void Handle(Transaction context, PhaseEndedEvent request)
 	{
 	}
+}
+
+
+// 3. --- End Turn TICK ---
+// End of turn used for tick system (like status effects)
+[DataTagType()]
+public class EndOfTurnTickEvent : IEvent
+{
+	[DataTag] public required TurnState TurnState { get; set; }
+}
+
+public class EndOfTurnTickEventHandler : IEventHandler<EndOfTurnTickEvent>
+{
+	public void Handle(Transaction context, EndOfTurnTickEvent request)
+		=> context.QueueEvent(new RoundEndedEvent() { TurnState = request.TurnState });
+}
+
+
+// 4. --- Round End ---
+// Hnadling CLEANUP!
+[DataTagType()]
+public class RoundEndedEvent : IEvent
+{
+	[DataTag] public required TurnState TurnState { get; set; }
 }
 
 public class RoundEndedEventHandler : IEventHandler<RoundEndedEvent>
@@ -245,6 +261,15 @@ public class RoundEndedEventHandler : IEventHandler<RoundEndedEvent>
 		return heroes;
 	}
 
+}
+
+// 5. --- End Turn Event ---
+// Finished end of turn event. Not used by handlers
+[DataTagType()]
+public class EndTurnEvent : IEvent
+{
+	[DataTag] public required TurnState TurnState { get; set; }
+	[DataTag] public bool PhaseChanged { get; set; }
 }
 
 public class EndTurnEventHandler : IEventHandler<EndTurnEvent>

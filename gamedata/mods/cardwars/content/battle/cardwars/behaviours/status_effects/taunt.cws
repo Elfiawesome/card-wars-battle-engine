@@ -1,0 +1,8 @@
+on event @cardwars:attack_request_event {
+	if event.attacker_id != self.owner_card_id {
+		let attacker = state[event.attacker_id];
+		if attacker != null && attacker.owner_player_id != self.data.owner_player_id {
+			event.target_id = self.owner_card_id;
+		}
+	}
+}

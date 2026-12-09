@@ -1,0 +1,5 @@
+on event @cardwars:unit_take_damage_event {
+	if event.damaged_unit_id == self.owner_card_id {
+		event.amt = event.amt - self.data.amount;
+	}
+}

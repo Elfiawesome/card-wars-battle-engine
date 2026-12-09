@@ -507,4 +507,13 @@ The plan is complete only when:
 - Phase 3 is partially complete: CWS works for behaviours, conditions, and functions; standalone expression content and JSON function definitions remain.
 - Phase 4 is complete for the initial expression surface, with CWS/JSON AST round-trip coverage.
 - Phase 5 is partially complete for behaviours and expression-bodied functions; instruction-bodied functions remain.
-- Build, 157 tests, headless startup, and an integrated battle load pass.
+- Build, 166 tests, headless startup, and an integrated battle load pass.
+
+## Ability Batch Progress
+
+- Status effects are now entities with their own Data and behaviours; presets load from status_effects/*.json.
+- Added status attach/create/detach/data blocks, EndOfTurnTickEvent, UnitTakeDamageEvent event type, and CWS member assignment.
+- Batch A implemented: Auditor, Doubled Mint, Wall-Nut. Wall-Nut now applies a DEF status; DEF is no longer a card stat.
+- Added Burn, Stun, and Taunt status behaviours and CWS presets. DEF temporarily uses the immunity icon.
+- Batch A and status tests pass; 166 tests total.
+- Next: freeze/poison/dodge/fragile/immunity statuses and Batch B abilities (Fastpass, Kernel Pult, Assault Destroyer).

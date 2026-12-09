@@ -1,0 +1,14 @@
+on event @cardwars:unit_played_event {
+	if event.card_id == self.id {
+		let data = @cardwars:status_effect_data("cardwars:status_effects/def");
+		let status_id = @cardwars:new_entity_id();
+		stage new @cardwars:instantiate_status_effect_block {
+			id: status_id,
+			data: data
+		};
+		stage new @cardwars:attach_status_effect_block {
+			card_id: self.id,
+			status_effect_id: status_id
+		};
+	}
+}

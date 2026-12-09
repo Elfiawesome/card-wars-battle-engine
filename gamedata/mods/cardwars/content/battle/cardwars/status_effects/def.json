@@ -1,0 +1,13 @@
+{
+	"name": "Def",
+	"texture": "cardwars:texture/icon/status_effects/immunity",
+	"color": "#06b6d4",
+	"behaviours": [
+		{
+			"resource": "cardwars:behaviours/status_effects/def"
+		}
+	],
+	"data": {
+		"amount": 10
+	}
+}

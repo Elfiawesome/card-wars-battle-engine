@@ -17,6 +17,7 @@ public class SummonUnitCardToUnitSlotBehaviour : Behaviour<UseCardRequestEvent>
 	protected override BehaviourResult Start(UseCardRequestEvent evnt, BehaviourContext context)
 	{
 		var batch = new BlockBatch([]);
+		UnitSlot? playedSlot = null;
 
 		if (evnt.IsCancelled) return BehaviourResult.Complete;
 		// Skip if the card being used is not this behaviours entity parent
@@ -43,6 +44,7 @@ public class SummonUnitCardToUnitSlotBehaviour : Behaviour<UseCardRequestEvent>
 				batch.AnimationId = SharedIds.Animations.PlayCard.ToString();
 				batch.AnimationArgs.Set(SharedIds.Animations.Args.CardId, new GuidTag(card.Id.Value));
 				batch.AnimationArgs.Set(SharedIds.Animations.Args.SlotId, new GuidTag(unitSlot.Id.Value));
+				playedSlot = unitSlot;
 				context.Logger.Debug("We want to summon this unit " + context.OwnerEntityId + " to slot " + targetId);
 			}
 			else
@@ -56,6 +58,16 @@ public class SummonUnitCardToUnitSlotBehaviour : Behaviour<UseCardRequestEvent>
 		}
 
 		context.StageBlocks(batch);
+
+		if (playedSlot is not null)
+		{
+			context.RaiseEvent(new UnitPlayedEvent
+			{
+				CardId = card.Id,
+				PlayerId = ownerId,
+				UnitSlotId = playedSlot.Id
+			});
+		}
 
 		return BehaviourResult.Complete;
 	}

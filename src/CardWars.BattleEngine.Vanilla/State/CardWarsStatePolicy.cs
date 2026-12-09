@@ -27,5 +27,10 @@ public sealed class CardWarsInputPolicy : IInputPolicy
 public sealed class CardWarsBehaviourProvider(DataTagContext dataTags) : IEntityBehaviourProvider
 {
 	public IReadOnlyList<ContentPointer> GetBehaviours(IEntity entity)
-		=> entity is GenericCard card ? card.GetBehaviourPointers(dataTags) : [];
+		=> entity switch
+		{
+			GenericCard card => card.GetBehaviourPointers(dataTags),
+			StatusEffect status => status.GetBehaviourPointers(dataTags),
+			_ => []
+		};
 }

@@ -1,0 +1,14 @@
+{
+	"name": "Burn",
+	"texture": "cardwars:texture/icon/status_effects/burn",
+	"color": "#f97316",
+	"behaviours": [
+		{
+			"resource": "cardwars:behaviours/status_effects/burn"
+		}
+	],
+	"data": {
+		"amount": 6,
+		"turns": 2
+	}
+}

@@ -1,0 +1,11 @@
+{
+	"name": "Taunt",
+	"texture": "cardwars:texture/icon/status_effects/taunt",
+	"color": "#ef4444",
+	"behaviours": [
+		{
+			"resource": "cardwars:behaviours/status_effects/taunt"
+		}
+	],
+	"data": {}
+}
