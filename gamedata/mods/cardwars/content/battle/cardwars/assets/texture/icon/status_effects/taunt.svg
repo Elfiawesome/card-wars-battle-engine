@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="512" height="512">
+<g 
+	stroke="#ffffff" 
+	stroke-width="8"
+	stroke-linecap="square"
+	stroke-linejoin="miter"
+	fill="none"
+>
+	<!-- Center Circle -->
+	<circle cx="50" cy="50" r="22" />
+
+	<!-- Inner Cross (+) -->
+	<!-- <path d="M 39 50 L 61 50 M 50 39 L 50 61" stroke-width="8" /> -->
+
+	<!-- Diagonal Radiating Lines -->
+	<line x1="31" y1="31" x2="15" y2="15" />
+	<line x1="69" y1="31" x2="85" y2="15" />
+	<line x1="31" y1="69" x2="15" y2="85" />
+	<line x1="69" y1="69" x2="85" y2="85" />
+
+	<!-- Outer Chevrons (Top, Bottom, Left, Right) -->
+	<!-- Top -->
+	<path d="M 43 10 L 50 17 L 57 10" />
+	<!-- Bottom -->
+	<path d="M 43 90 L 50 83 L 57 90" />
+	<!-- Left -->
+	<path d="M 10 43 L 17 50 L 10 57" />
+	<!-- Right -->
+	<path d="M 90 43 L 83 50 L 90 57" />
+</g>
+</svg>
