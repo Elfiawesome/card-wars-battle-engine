@@ -49,9 +49,9 @@ When using a certian design style choice, we need to question 1. is this a stand
 A list of patterns we use and NOT use
 - Never use Null-Forgiving Operator: `!`
 - Never use Casting `(T)value` unless it is really needed
-- Put C# files under `scenes/` when they are Godot scripts or Godot-facing types (`Node`, `Resource`, scene lifecycle, Godot APIs).
-- Put Client's plain C# library, model, orchestration, and domain scripts under `scripts/`. Exception: a plain C# helper may stay beside the specific Godot script it is tightly coupled to.
-- Avoid using string/number literals (aka magic numbers/strings) and store them in a single point. For example like what we did with SharedIds/CardWarsIds
+- In Client-code, put C# files under `scenes/` ONLY if they are Godot script or Godot-facing types (`Node`, `Resource`, scene lifecycle, Godot APIs).
+- In Client-code, put plain C# library, model, orchestration, and domain scripts under `scripts/`.
+- Avoid using string/number literals (aka magic numbers/strings). If still needed, store them in a single area like `SharedIds/CardWarsIds`
 - Keep `CardWars.Client` as one Godot project. Client mods are DLL + PCK runtime contracts, not extra solution projects.
 - Start card behaviors in C# when needed, but keep them declarative so they can later become data-driven definitions.
 - Use data-only `PromptBlock`s for engine-to-client prompt requests; they do not mutate battle state.
