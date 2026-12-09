@@ -68,7 +68,7 @@ public class VanillaMod : IClientMod
 			"[panel modulate=#4ade80][margin=2] HEAL [/margin][/panel]",
 			"#4ade80"));
 		registry.KeywordsMap.Register(CardWarsIds.Vanilla("keyword/cooldown"), new KeywordDefinition(
-			"[panel modulate=#facc15][margin=2] CD {amount} [/margin][/panel]",
+			"[panel modulate=#facc15][margin=2][color=#000000] CD {amount} [/color][/margin][/panel]",
 			"#facc15"));
 
 		// Set display

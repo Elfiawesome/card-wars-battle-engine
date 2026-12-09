@@ -105,6 +105,30 @@ public partial class InspectionPanelManager : Control
 		panel.Call("set_grid", cells, grid.Width);
 	}
 
+	private static CardInspectionData? CreateStatusPanel(
+		CompoundTag data,
+		ClientRegistry registry,
+		bool showVariables = false)
+	{
+		var title = data.GetString("name");
+		if (string.IsNullOrWhiteSpace(title)) title = "Status Effect";
+
+		ResourceId? textureId = null;
+		if (data.GetString("texture") is { Length: > 0 } texture)
+			textureId = ResourceId.Parse(texture);
+
+		return new CardInspectionData(
+			title,
+			registry.KeywordsMap.Parse(
+				data.GetString("description"),
+				showVariables ? null : data.Entries,
+				registry,
+				showVariables),
+			textureId,
+			null,
+			data.GetString("color", "#ffffff"));
+	}
+
 	public List<CardInspectionData> GetPanelsData(
 		List<PanelGroupings> panelGroupings,
 		GenericCard card,
@@ -200,23 +224,37 @@ public partial class InspectionPanelManager : Control
 				{
 					if (state is null) break;
 
+					// Get current inflicted effect
+					var seen = new HashSet<ResourceId>();
 					foreach (var statusId in card.StatusEffectIds)
 					{
 						if (state.Get<StatusEffect>(statusId) is not { } status) continue;
-						var data = status.Data;
-						var title = data.GetString("name");
-						if (string.IsNullOrWhiteSpace(title)) title = "Status Effect";
+						if (CreateStatusPanel(status.Data, registry) is { } panel)
+							panelDataList.Add(panel);
+						if (ResourceId.Parse(status.Data.GetString("definition_id")) is { IsEmpty: false } definitionId)
+							seen.Add(definitionId);
+					}
 
-						ResourceId? textureId = null;
-						if (data.GetString("texture") is { Length: > 0 } texture)
-							textureId = ResourceId.Parse(texture);
+					// Get abilities desc for other keywords
+					if (definitions is null || card.Data.GetList("abilities") is not { } abilities) break;
 
-						panelDataList.Add(new CardInspectionData(
-							title,
-							registry.KeywordsMap.Parse(data.GetString("description"), data.Entries, registry),
-							textureId,
-							null,
-							data.GetString("color", "#ffffff")));
+					foreach (var tag in abilities.Items)
+					{
+						if (tag is not CompoundTag ability) continue;
+						foreach (var reference in registry.KeywordsMap.GetReferences(ability.GetString("description")))
+						{
+							if (!seen.Add(reference.Id)) continue;
+							// Lowk i have no idea why i did this. is this architecually right? 
+							if (definitions.StatusEffectDefinitions.Get(reference.Id) is not { } definition) continue;
+
+							var data = definition.Clone();
+							data.Set("definition_id", reference.Id.ToString());
+							foreach (var (key, value) in reference.Arguments)
+								data.Set(key, new StringTag(value));
+
+							if (CreateStatusPanel(data, registry, showVariables: true) is { } panel)
+								panelDataList.Add(panel);
+						}
 					}
 				}
 				break;
