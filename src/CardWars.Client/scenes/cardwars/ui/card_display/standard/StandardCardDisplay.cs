@@ -250,7 +250,7 @@ public partial class StandardCardDisplay : CardDisplay
 		mainArt.OffsetBottom = shift.Y;
 	}
 
-	public void ChangeDividerColor(Color color)
+	private void ChangeDividerColor(Color color)
 	{
 
 		if (BtmDivStarTexture is not { } btmDivStarTexture) return;
