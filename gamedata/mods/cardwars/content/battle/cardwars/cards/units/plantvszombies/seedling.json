@@ -13,7 +13,7 @@
 	},
 	"abilities": [
 		{
-			"description": "Transform into a random 10 to 20 {pt} unit after 1 turn.",
+			"description": "Transform into a random 10 to 20 {cardwars:keyword/pt} unit after 1 turn.",
 			"ability_type": "cardwars:ability_types/passive",
 			"behaviour": {
 				"resource": "cardwars:behaviours/units/plantvszombies/seedling"

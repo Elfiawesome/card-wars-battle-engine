@@ -13,14 +13,14 @@
 	},
 	"abilities": [
 		{
-			"description": "{heal} 1 {hrt} to Hero.",
+			"description": "{cardwars:keyword/heal} 1 {cardwars:keyword/hrt} to Hero.",
 			"ability_type": "cardwars:ability_types/passive",
 			"behaviour": {
 				"resource": "cardwars:behaviours/units/plantvszombies/astro_vera_passive"
 			}
 		},
 		{
-			"description": "+5 Hero Max {hrt}.",
+			"description": "+5 Hero Max {cardwars:keyword/hrt}.",
 			"ability_type": "cardwars:ability_types/warcry",
 			"behaviour": {
 				"resource": "cardwars:behaviours/units/plantvszombies/astro_vera_warcry"

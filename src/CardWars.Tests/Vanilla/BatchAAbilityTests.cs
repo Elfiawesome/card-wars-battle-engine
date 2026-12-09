@@ -329,11 +329,6 @@ public sealed class BatchAAbilityTests
 	{
 		var data = TestSupport.Definitions(registry).StatusEffectDefinitions.Get(definitionId)?.Clone()
 			?? throw new InvalidOperationException($"Missing status definition [{definitionId}]");
-		if (data.GetCompound("data") is { } defaults)
-		{
-			data.Remove("data");
-			data.Merge(defaults);
-		}
 		data.Set("definition_id", definitionId.ToString());
 		if (stackData is not null) data.Merge(stackData);
 

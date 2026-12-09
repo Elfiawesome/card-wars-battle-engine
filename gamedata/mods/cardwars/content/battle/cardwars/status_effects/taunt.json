@@ -1,11 +1,11 @@
 {
-	"name": "Taunt",
+	"name": "TAUNT",
 	"texture": "cardwars:texture/icon/status_effects/taunt",
 	"color": "#ef4444",
+	"description": "Enemies must attack this unit.",
 	"behaviours": [
 		{
 			"resource": "cardwars:behaviours/status_effects/taunt"
 		}
-	],
-	"data": {}
+	]
 }

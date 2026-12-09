@@ -1,13 +1,12 @@
 {
-	"name": "Stun",
+	"name": "STUN",
 	"texture": "cardwars:texture/icon/status_effects/stun",
 	"color": "#38bdf8",
+	"description": "Prevents attacking for {turns} turn(s).",
 	"behaviours": [
 		{
 			"resource": "cardwars:behaviours/status_effects/stun"
 		}
 	],
-	"data": {
-		"turns": 1
-	}
+	"turns": 1
 }

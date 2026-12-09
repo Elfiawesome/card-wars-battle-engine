@@ -13,7 +13,7 @@
 	},
 	"abilities": [
 		{
-			"description": "+2 {atk} for every {pt} made this turn.",
+			"description": "+2 {cardwars:keyword/atk} for every {cardwars:keyword/pt} made this turn.",
 			"ability_type": "cardwars:ability_types/warcry",
 			"behaviour": {
 				"resource": "cardwars:behaviours/units/plantvszombies/magnifying_grass"

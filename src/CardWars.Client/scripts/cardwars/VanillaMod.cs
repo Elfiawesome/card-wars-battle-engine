@@ -52,10 +52,24 @@ public class VanillaMod : IClientMod
 		registry.PromptOverlays.Register(SharedIds.Prompts.DeckSelection, OverlayKind.Modal);
 
 		// Lowk dunno how else to do this...
-		registry.KeywordsMap.Register("atk", "[panel modulate=#f87171][margin=2] ATK [img height=1em]res://assets/cardwars/texture/icon/stat/atk.svg[/img] [/margin][/panel]");
-		registry.KeywordsMap.Register("hp", "[panel modulate=#4ade80][margin=2] HP [img height=1em]res://assets/cardwars/texture/icon/stat/hp.svg[/img] [/margin][/panel]");
-		registry.KeywordsMap.Register("pt", "[panel modulate=8b5cf6][margin=2] Pt [img height=1em]res://assets/cardwars/texture/icon/stat/pt.svg[/img] [/margin][/panel]");
-		registry.KeywordsMap.Register("hrt", "[panel modulate=#059669][margin=2] HRT [img height=1em]res://assets/cardwars/texture/icon/stat/hrt.svg[/img] [/margin][/panel]");
+		registry.KeywordsMap.Register(CardWarsIds.Vanilla("keyword/atk"), new KeywordDefinition(
+			"[panel modulate=#f87171][margin=2] ATK [img height=1em]res://assets/cardwars/texture/icon/stat/atk.svg[/img] [/margin][/panel]",
+			"#f87171"));
+		registry.KeywordsMap.Register(CardWarsIds.Vanilla("keyword/hp"), new KeywordDefinition(
+			"[panel modulate=#4ade80][margin=2] HP [img height=1em]res://assets/cardwars/texture/icon/stat/hp.svg[/img] [/margin][/panel]",
+			"#4ade80"));
+		registry.KeywordsMap.Register(CardWarsIds.Vanilla("keyword/pt"), new KeywordDefinition(
+			"[panel modulate=#8b5cf6][margin=2] Pt [img height=1em]res://assets/cardwars/texture/icon/stat/pt.svg[/img] [/margin][/panel]",
+			"#8b5cf6"));
+		registry.KeywordsMap.Register(CardWarsIds.Vanilla("keyword/hrt"), new KeywordDefinition(
+			"[panel modulate=#059669][margin=2] HRT [img height=1em]res://assets/cardwars/texture/icon/stat/hrt.svg[/img] [/margin][/panel]",
+			"#059669"));
+		registry.KeywordsMap.Register(CardWarsIds.Vanilla("keyword/heal"), new KeywordDefinition(
+			"[panel modulate=#4ade80][margin=2] HEAL [/margin][/panel]",
+			"#4ade80"));
+		registry.KeywordsMap.Register(CardWarsIds.Vanilla("keyword/cooldown"), new KeywordDefinition(
+			"[panel modulate=#facc15][margin=2] CD {amount} [/margin][/panel]",
+			"#facc15"));
 
 		// Set display
 		BattleViewRegistry.DefaultCardDisplay = SharedIds.UI.StandardCardDisplay;

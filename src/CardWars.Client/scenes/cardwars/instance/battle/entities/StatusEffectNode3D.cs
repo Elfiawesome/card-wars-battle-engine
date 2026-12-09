@@ -13,10 +13,17 @@ public partial class StatusEffectNode3D : EntityNode3D
 	public override void _Ready()
 	{
 		_icon = GetNodeOrNull<Sprite3D>("Icon");
-		if (_icon is null) return;
+		if (_icon is not null)
+		{
+			_icon.Billboard = BaseMaterial3D.BillboardModeEnum.Enabled;
+			_icon.PixelSize = 0.0003f;
+		}
 
-		_icon.Billboard = BaseMaterial3D.BillboardModeEnum.Enabled;
-		_icon.PixelSize = 0.0003f;
+		if (GetNodeOrNull<Area3D>("Area3D") is { } area)
+		{
+			area.MouseEntered += () => OnMouseEntered?.Invoke();
+			area.MouseExited += () => OnMouseExited?.Invoke();
+		}
 	}
 
 	public void SetStatusEffect(StatusEffect status, ClientRegistry registry)

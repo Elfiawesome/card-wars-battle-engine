@@ -21,12 +21,6 @@ public sealed class StatusEffectDataFunction(BattleEngineRegistry registry) : ID
 			return new NullTag();
 		}
 
-		if (preset.GetCompound("data") is { } defaults)
-		{
-			preset.Remove("data");
-			preset.Merge(defaults);
-		}
-
 		preset.Set("definition_id", definitionId.ToString());
 		return preset;
 	}

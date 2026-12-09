@@ -13,7 +13,7 @@
 	},
 	"abilities": [
 		{
-			"description": "On ally death, +8 {atk} +12 {hp}.",
+			"description": "On ally death, +8 {cardwars:keyword/atk} +12 {cardwars:keyword/hp}.",
 			"ability_type": "cardwars:ability_types/unit_death",
 			"behaviour": {
 				"resource": "cardwars:behaviours/units/madnesscombat/auditor"

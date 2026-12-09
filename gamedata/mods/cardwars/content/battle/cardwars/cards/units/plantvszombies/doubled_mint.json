@@ -13,7 +13,7 @@
 	},
 	"abilities": [
 		{
-			"description": "Doubles current {hp} & {atk} every turn.",
+			"description": "Doubles current {cardwars:keyword/hp} & {cardwars:keyword/atk} every turn.",
 			"ability_type": "cardwars:ability_types/passive",
 			"behaviour": {
 				"resource": "cardwars:behaviours/units/plantvszombies/doubled_mint"

@@ -208,12 +208,35 @@ public partial class HandManager : Control, IOverlayController
 			return;
 		}
 
+		// Inspection for Status Effect 3D
 		if (_lastInspectionTarget == target) return;
 		InspectionPanels?.ClearInspectionPanels();
 		_lastInspectionTarget = target;
 
 		var id = battle.EntityNodes.FirstOrDefault(entry => ReferenceEquals(entry.Value, target)).Key;
 		if (id.IsNone) return;
+
+		if (battle.State.Get<StatusEffect>(id) is { } status)
+		{
+			if (battle.BattleView is not { } statusBattleView) return;
+			if (battle.CameraNode is not { } statusCamera) return;
+			if (!battle.EntityNodes.TryGetValue(status.OwnerCardId, out var statusCardNode) || statusCardNode is not Card3D statusCard3D) return;
+			if (battle.State.Get<GenericCard>(status.OwnerCardId) is not { } statusCard) return;
+			if (InspectionPanels is null) return;
+
+			InspectionPanels.AddPanels(
+				InspectionPanels.GetPanelsData(
+					InspectionPanelManager.PanelGroupings.StatusEffects,
+					statusCard,
+					battle.Registry,
+					battle.State),
+				statusBattleView,
+				battle.Registry);
+			InspectionPanels.ArrangePanels(GetScreenRect(statusCard3D, statusCamera));
+			return;
+		}
+
+		// Inspection for Card 3D
 		if (battle.State.Get<UnitSlot>(id)?.HoldingCardId is not { } cardId) return;
 		if (battle.State.Get<GenericCard>(cardId) is not { } card) return;
 		if (battle.BattleView is not { } battleView) return;
@@ -224,7 +247,8 @@ public partial class HandManager : Control, IOverlayController
 		InspectionPanels?.AddPanels(InspectionPanels.GetPanelsData([
 			InspectionPanelManager.PanelGroupings.Ability,
 			InspectionPanelManager.PanelGroupings.SpAtks,
-		], card, BattleInstance.Registry), battleView, BattleInstance.Registry);
+			InspectionPanelManager.PanelGroupings.StatusEffects,
+		], card, BattleInstance.Registry, battle.State), battleView, BattleInstance.Registry);
 		InspectionPanels?.ArrangePanels(rect);
 	}
 
@@ -357,7 +381,8 @@ public partial class HandManager : Control, IOverlayController
 		manager.AddPanels(manager.GetPanelsData([
 			InspectionPanelManager.PanelGroupings.AbilityType,
 			InspectionPanelManager.PanelGroupings.SpAtks,
-		], hoveredCard, BattleInstance.Registry), battleView, BattleInstance.Registry);
+			InspectionPanelManager.PanelGroupings.StatusEffects,
+		], hoveredCard, BattleInstance.Registry, BattleInstance.State), battleView, BattleInstance.Registry);
 		manager.ArrangePanels(rect);
 	}
 }

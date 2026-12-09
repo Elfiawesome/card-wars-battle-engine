@@ -13,7 +13,7 @@
 	},
 	"abilities": [
 		{
-			"description": "Black Hole Armor: Gain {taunt} & 12 {def} for 2 turns. {cd:3}.",
+			"description": "Black Hole Armor: Gain {cardwars:status_effects/taunt} & 12 {cardwars:status_effects/def} for 2 turns. {cardwars:keyword/cooldown amount=3}.",
 			"ability_type": "cardwars:ability_types/active",
 			"behaviour": {
 				"resource": "cardwars:behaviours/units/redalert3/assault_destroyer"

@@ -119,7 +119,7 @@ public partial class StandardCardDisplay : CardDisplay
 					var abilityItems = new Godot.Collections.Array();
 					foreach (var tag in abilities.Items.OfType<CompoundTag>())
 					{
-						var aDesc = registry.KeywordsMap.Parse(tag.GetString("description"));
+						var aDesc = registry.KeywordsMap.Parse(tag.GetString("description"), null, registry);
 
 						var aTypePointer = tag.GetString("ability_type");
 						CompoundTag? aType = definitions?.AbilityTypeDefinitions.Get(

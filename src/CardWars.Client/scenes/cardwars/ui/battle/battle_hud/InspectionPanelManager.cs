@@ -1,3 +1,4 @@
+using CardWars.BattleEngine.State;
 using CardWars.BattleEngine.Vanilla.Attacks;
 using CardWars.BattleEngine.Vanilla.Entity;
 using CardWars.Client.scripts.core;
@@ -12,7 +13,7 @@ namespace CardWars.Client.scenes.cardwars.ui.battle.battle_hud;
 
 public partial class InspectionPanelManager : Control
 {
-	public enum PanelGroupings { Ability, AbilityType, SpAtks }
+	public enum PanelGroupings { Ability, AbilityType, SpAtks, StatusEffects }
 
 	private const float PANEL_GAP = 12f;
 
@@ -104,17 +105,25 @@ public partial class InspectionPanelManager : Control
 		panel.Call("set_grid", cells, grid.Width);
 	}
 
-	public List<CardInspectionData> GetPanelsData(List<PanelGroupings> panelGroupings, GenericCard card, ClientRegistry registry)
+	public List<CardInspectionData> GetPanelsData(
+		List<PanelGroupings> panelGroupings,
+		GenericCard card,
+		ClientRegistry registry,
+		GameState state)
 	{
 		List<CardInspectionData> cardInspectionDatas = [];
 		foreach (var pg in panelGroupings)
 		{
-			cardInspectionDatas.AddRange(GetPanelsData(pg, card, registry));
+			cardInspectionDatas.AddRange(GetPanelsData(pg, card, registry, state));
 		}
 		return cardInspectionDatas;
 	}
 
-	public List<CardInspectionData> GetPanelsData(PanelGroupings panelGroupings, GenericCard card, ClientRegistry registry)
+	public List<CardInspectionData> GetPanelsData(
+		PanelGroupings panelGroupings,
+		GenericCard card,
+		ClientRegistry registry,
+		GameState state)
 	{
 		if (registry.GetExtension<BattleClientRuntime>() is not { } battleRuntime) return [];
 		var battleEngine = battleRuntime.Engine;
@@ -162,7 +171,7 @@ public partial class InspectionPanelManager : Control
 						{
 							if (tag is not CompoundTag ability) continue;
 
-							var desc = registry.KeywordsMap.Parse(ability.GetString("description"));
+							var desc = registry.KeywordsMap.Parse(ability.GetString("description"), null, registry);
 
 							var typePointer = ability.GetString("ability_type");
 							var abilityType = string.IsNullOrWhiteSpace(typePointer)
@@ -187,6 +196,30 @@ public partial class InspectionPanelManager : Control
 					}
 				}
 				break;
+			case PanelGroupings.StatusEffects:
+				{
+					if (state is null) break;
+
+					foreach (var statusId in card.StatusEffectIds)
+					{
+						if (state.Get<StatusEffect>(statusId) is not { } status) continue;
+						var data = status.Data;
+						var title = data.GetString("name");
+						if (string.IsNullOrWhiteSpace(title)) title = "Status Effect";
+
+						ResourceId? textureId = null;
+						if (data.GetString("texture") is { Length: > 0 } texture)
+							textureId = ResourceId.Parse(texture);
+
+						panelDataList.Add(new CardInspectionData(
+							title,
+							registry.KeywordsMap.Parse(data.GetString("description"), data.Entries, registry),
+							textureId,
+							null,
+							data.GetString("color", "#ffffff")));
+					}
+				}
+				break;
 			case PanelGroupings.SpAtks:
 				{
 					if (card.Data.GetList("sp_atks") is { } spAtks)
@@ -197,7 +230,7 @@ public partial class InspectionPanelManager : Control
 							var attack = new AttackProfile(true, resolver.GetAttackDefinitionFromPointer(tag));
 							var title = attack.Definition.Name;
 							var charge = attack.Definition.ChargeCost;
-							var text =  ""; // attack.Definition.Bypass ? $"CHARGE {charge} · BYPASS" : $"CHARGE {charge}"; ; // <- ts is confusing for player
+							var text = ""; // attack.Definition.Bypass ? $"CHARGE {charge} · BYPASS" : $"CHARGE {charge}"; ; // <- ts is confusing for player
 
 							panelDataList.Add(new CardInspectionData(
 								title, text, attack.Definition.Texture, attack.RenderPattern(3)

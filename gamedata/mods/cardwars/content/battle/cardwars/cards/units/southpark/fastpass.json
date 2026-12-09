@@ -17,7 +17,7 @@
 	},
 	"abilities": [
 		{
-			"description": "Inflict 6 {burn} for 2 turns.",
+			"description": "Inflict 6 {cardwars:status_effects/burn} for 2 turns.",
 			"ability_type": "cardwars:ability_types/attack",
 			"behaviour": {
 				"resource": "cardwars:behaviours/units/southpark/fastpass"

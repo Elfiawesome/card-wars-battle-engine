@@ -1,13 +1,12 @@
 {
-	"name": "Def",
+	"name": "DEF",
 	"texture": "cardwars:texture/icon/status_effects/immunity",
 	"color": "#06b6d4",
+	"description": "Reduces incoming damage by {amount}.",
 	"behaviours": [
 		{
 			"resource": "cardwars:behaviours/status_effects/def"
 		}
 	],
-	"data": {
-		"amount": 10
-	}
+	"amount": 10
 }

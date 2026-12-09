@@ -519,3 +519,6 @@ The plan is complete only when:
 - Next: freeze/poison/dodge/fragile/immunity statuses and Batch B abilities (Fastpass, Kernel Pult, Assault Destroyer).
 
 - Status effect display: StatusEffectNode3D icons are arranged under each card by StatusEffectViewHandler using Card3D.StatusEffectAnchor. 
+
+- Keyword system now resolves resource IDs with parameters and status-effect metadata; legacy keyword tokens were removed from content.
+- Status descriptions render from instance data and appear in card/status inspection panels.

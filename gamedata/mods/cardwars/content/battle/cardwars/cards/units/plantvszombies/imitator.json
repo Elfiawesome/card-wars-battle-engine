@@ -13,7 +13,7 @@
 	},
 	"abilities": [
 		{
-			"description": "Copy last placed unit which costs 3 {pt} more than that unit.",
+			"description": "Copy last placed unit which costs 3 {cardwars:keyword/pt} more than that unit.",
 			"ability_type": "cardwars:ability_types/warcry",
 			"behaviour": {
 				"resource": "cardwars:behaviours/units/plantvszombies/warcry"

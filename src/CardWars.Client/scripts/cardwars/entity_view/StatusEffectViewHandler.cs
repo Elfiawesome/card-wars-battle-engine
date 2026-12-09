@@ -52,6 +52,7 @@ public sealed class StatusEffectViewHandler : IEntityViewHandler<StatusEffect>
 				}
 
 				node.Visible = true;
+				node.HookMouseEvents();
 				node.SetStatusEffect(status, instance.Registry);
 				node.Position = new Vector3((i - (statuses.Count - 1) * 0.5f) * Spacing, 0f, 0f);
 			}

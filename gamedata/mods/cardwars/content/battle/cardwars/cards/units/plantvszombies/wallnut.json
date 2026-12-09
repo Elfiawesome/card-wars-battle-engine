@@ -13,7 +13,7 @@
 	},
 	"abilities": [
 		{
-			"description": "10 {def}.",
+			"description": "10 {cardwars:status_effects/def}.",
 			"ability_type": "cardwars:ability_types/passive",
 			"behaviour": {
 				"resource": "cardwars:behaviours/units/plantvszombies/wallnut"
