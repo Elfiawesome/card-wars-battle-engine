@@ -206,6 +206,27 @@ public sealed class BatchAAbilityTests
 		Assert.Equal(tauntCard.Id, attack.TargetId);
 	}
 	[Fact]
+	public void FatalCard_CleansUpItsStatusEffects()
+	{
+		var battle = BattleTestHarness.Create(configureRegistry: registry =>
+			RegisterStatusDefinition(registry, CardWarsIds.Vanilla("status_effects/def"), "status_effects/def.json"));
+
+		var card = battle.DrawAndPlay(battle.Player1Id, new UnitSlotPos(0, 0));
+		var status = AttachStatus(
+			battle.Engine.Registry,
+			battle.State,
+			card.Id,
+			CardWarsIds.Vanilla("status_effects/def"));
+		card.Data.Set("hp", 0);
+
+		battle.AdvanceToAttackingPhase();
+		battle.EndTurn(battle.Player1Id);
+		battle.EndTurn(battle.Player2Id);
+
+		Assert.Empty(card.StatusEffectIds);
+		Assert.Null(battle.State.Get<StatusEffect>(status.Id));
+	}
+	[Fact]
 	public void Burn_TicksDuringRoundCleanup()
 	{
 		var battle = BattleTestHarness.Create(configureRegistry: registry =>

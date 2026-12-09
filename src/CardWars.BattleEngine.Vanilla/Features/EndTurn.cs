@@ -131,6 +131,11 @@ public class RoundEndedEventHandler : IEventHandler<RoundEndedEvent>
 			if (context.State.GetParent<Battlefield>(unitSlotId) is not { } battlefield) continue;
 			if (context.State.GetParent<Player>(battlefield) is not { } player) continue;
 
+			foreach (var statusId in card.StatusEffectIds)
+			{
+				discardBatch.Blocks.Add(new DetachStatusEffectBlock(card.Id, statusId));
+				discardBatch.Blocks.Add(new RemoveEntityBlock(statusId));
+			}
 			discardBatch.Blocks.Add(new DetachCardFromUnitSlotBlock(unitSlotId, card.Id));
 			discardBatch.Blocks.Add(new AttachCardToGraveyardBlock(player.Id, card.Id));
 			fatalUnits.Add((card.Id, player.Id, battlefield.Id, unitSlotId));

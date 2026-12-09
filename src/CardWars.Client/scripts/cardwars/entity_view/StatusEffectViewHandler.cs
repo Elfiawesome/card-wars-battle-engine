@@ -43,7 +43,11 @@ public sealed class StatusEffectViewHandler : IEntityViewHandler<StatusEffect>
 			{
 				var status = statuses[i];
 				var node = instance.GetOrCreateEntityNode<StatusEffectNode3D>(SharedIds.Entities.StatusEffect, status.Id);
-				if (node is null) continue;
+				if (node is null || !GodotObject.IsInstanceValid(node))
+				{
+					instance.FreeEntityNode(status.Id);
+					continue;
+				}
 
 				if (node.GetParent() != anchor)
 				{
@@ -68,7 +72,7 @@ public sealed class StatusEffectViewHandler : IEntityViewHandler<StatusEffect>
 
 	private static void Hide(BattleInstance instance, EntityId id)
 	{
-		if (instance.GetEntityNode<StatusEffectNode3D>(id) is { } node)
+		if (instance.GetEntityNode<StatusEffectNode3D>(id) is { } node && GodotObject.IsInstanceValid(node))
 			node.Visible = false;
 	}
 }

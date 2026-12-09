@@ -294,11 +294,19 @@ public partial class BattleInstance : ClientInstance
 		=> [.. _entityNodes.Where(kv => kv.Value is T).Select(kv => kv.Value).Cast<T>()];
 
 	public T? GetEntityNode<T>(EntityId id) where T : EntityNode3D
-		=> _entityNodes.TryGetValue(id, out var node) && node is T typed ? typed : null;
+		=> _entityNodes.TryGetValue(id, out var node)
+			&& node is T typed
+			&& GodotObject.IsInstanceValid(typed)
+				? typed
+				: null;
 
 	public T? GetOrCreateEntityNode<T>(ResourceId sceneId, EntityId id) where T : EntityNode3D
 	{
-		if (_entityNodes.TryGetValue(id, out var existing) && existing is T existingTyped) return existingTyped;
+		if (_entityNodes.TryGetValue(id, out var existing) && existing is T existingTyped)
+		{
+			if (GodotObject.IsInstanceValid(existingTyped)) return existingTyped;
+			_entityNodes.Remove(id);
+		}
 		var node = BattleView?.EntityScene.Instantiate<T>(sceneId);
 		if (node is null) return null;
 
