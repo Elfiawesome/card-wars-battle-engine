@@ -1,0 +1,27 @@
+{
+	"name": "Imitator",
+	"world": "Plants vs. Zombies",
+	"flavour_text": "My favorite insect? No, not the European Corn Borer. It's the butterfly!",
+	"hp": 10,
+	"atk": 10,
+	"pt": 10,
+	"sp_atks": [
+		{
+			"resource": "cardwars:attacks/cross"
+		}
+	],
+	"textures": {
+		"back": "cardwars:texture/cards/card_backs/unit",
+		"main": "cardwars:texture/cards/units/plantvszombies/kernel_pult",
+		"background": "cardwars:texture/cards/worlds/plantvszombies"
+	},
+	"abilities": [
+		{
+			"description": "Inflict {stun} for 1 turn. {cd:1}",
+			"ability_type": "cardwars:ability_types/attack",
+			"behaviour": {
+				"resource": "cardwars:behaviours/units/plantvszombies/kernel_pult"
+			}
+		}
+	]
+}

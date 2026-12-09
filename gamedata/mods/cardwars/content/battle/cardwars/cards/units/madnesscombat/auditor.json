@@ -1,9 +1,10 @@
 {
 	"name": "Auditor",
 	"world": "Madness Combat",
-	"pt": 1,
-	"hp": 2,
-	"atk": 3,
+	"flavour_text": "A shadowy figure behind the A.A.H.W and plots to make it an army under his control in Nevada.",
+	"hp": 35,
+	"atk": 25,
+	"pt": 20,
 	"sp_atks": [],
 	"textures": {
 		"back": "cardwars:texture/cards/card_backs/unit",
@@ -12,10 +13,10 @@
 	},
 	"abilities": [
 		{
-			"description": "On ally death, +8 [panel modulate=#f87171][margin=2] ATK [img height=1em]res://assets/cardwars/texture/icon/stat/atk.svg[/img][/margin][/panel] +12 [panel modulate=#4ade80][margin=2] HP [img height=1em]res://assets/cardwars/texture/icon/stat/hp.svg[/img][/margin][/panel]",
+			"description": "On ally death, +8 {atk} +12 {hp}.",
 			"ability_type": "cardwars:ability_types/unit_death",
 			"behaviour": {
-				"resource": "test_ability"
+				"resource": "cardwars:behaviours/units/madnesscombat/auditor"
 			}
 		}
 	]

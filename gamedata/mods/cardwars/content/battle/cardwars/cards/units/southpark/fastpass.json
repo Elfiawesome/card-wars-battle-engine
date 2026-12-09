@@ -1,9 +1,10 @@
 {
 	"name": "Fastpass",
 	"world": "South Park",
-	"pt": 1,
-	"hp": 2,
-	"atk": 3,
+	"flavour_text": "\"You’ll never see me c-c-coming!\"",
+	"hp": 15,
+	"atk": 10,
+	"pt": 10,
 	"sp_atks": [
 		{
 			"resource": "cardwars:attacks/pierce"
@@ -16,10 +17,10 @@
 	},
 	"abilities": [
 		{
-			"description": "Burn 6 ATK",
+			"description": "Inflict 6 {burn} for 2 turns.",
 			"ability_type": "cardwars:ability_types/attack",
 			"behaviour": {
-				"resource": "test_ability"
+				"resource": "cardwars:behaviours/units/southpark/fastpass"
 			}
 		}
 	]

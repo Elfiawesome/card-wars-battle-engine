@@ -1,0 +1,15 @@
+{
+	"name": "Mag Hank",
+	"world": "Madness Combat",
+	"flavour_text": "Mag Hank is roughly twice his original size, has no cross on his face, a robotic looking head, and has a crustaceous-looking arm with a claw as a hand.",
+	"hp": 25,
+	"atk": 20,
+	"pt": 15,
+	"sp_atks": [],
+	"textures": {
+		"back": "cardwars:texture/cards/card_backs/unit",
+		"main": "cardwars:texture/cards/units/madnesscombat/mag_hank",
+		"background": "cardwars:texture/cards/worlds/madnesscombat"
+	},
+	"abilities": []
+}

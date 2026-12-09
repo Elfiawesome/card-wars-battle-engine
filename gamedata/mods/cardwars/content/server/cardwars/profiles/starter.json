@@ -12,6 +12,19 @@
 			]
 		},
 		{
+			"deck_type": "cardwars:deck_types/other",
+			"cards": [
+				"cardwars:cards/units/plantvszombies/astro_vera",
+				"cardwars:cards/units/plantvszombies/cob_cannon",
+				"cardwars:cards/units/plantvszombies/doubled_mint",
+				"cardwars:cards/units/plantvszombies/imitator",
+				"cardwars:cards/units/plantvszombies/kernel_pult",
+				"cardwars:cards/units/plantvszombies/magnifying_grass",
+				"cardwars:cards/units/plantvszombies/seedling",
+				"cardwars:cards/units/plantvszombies/wallnut"
+			]
+		},
+		{
 			"deck_type": "cardwars:deck_types/spell",
 			"cards": [
 				"cardwars:cards/spells/bandage",

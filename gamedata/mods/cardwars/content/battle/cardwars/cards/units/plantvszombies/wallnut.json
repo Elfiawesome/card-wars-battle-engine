@@ -1,0 +1,23 @@
+{
+	"name": "Wall-Nut",
+	"world": "Plants vs. Zombies",
+	"flavour_text": "People wonder how I feel about getting constantly chewed on by zombies, What they don't realize is that with my limited senses all I can feel is a kind of tingling, like a relaxing back rub.",
+	"hp": 28,
+	"atk": 0,
+	"pt": 15,
+	"sp_atks": [],
+	"textures": {
+		"back": "cardwars:texture/cards/card_backs/unit",
+		"main": "cardwars:texture/cards/units/plantvszombies/wallnut",
+		"background": "cardwars:texture/cards/worlds/plantvszombies"
+	},
+	"abilities": [
+		{
+			"description": "10 {def}.",
+			"ability_type": "cardwars:ability_types/passive",
+			"behaviour": {
+				"resource": "cardwars:behaviours/units/plantvszombies/wallnut"
+			}
+		}
+	]
+}

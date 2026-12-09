@@ -1,0 +1,23 @@
+{
+	"name": "The Savior",
+	"world": "Madness Combat",
+	"flavour_text": "A powerful magically-augmented telekinetic weapons master.",
+	"hp": 20,
+	"atk": 15,
+	"pt": 12,
+	"sp_atks": [],
+	"textures": {
+		"back": "cardwars:texture/cards/card_backs/unit",
+		"main": "cardwars:texture/cards/units/madnesscombat/jebediah_christoff",
+		"background": "cardwars:texture/cards/worlds/madnesscombat"
+	},
+	"abilities": [
+		{
+			"description": "Summons Zombie.",
+			"ability_type": "cardwars:ability_types/kill",
+			"behaviour": {
+				"resource": "cardwars:behaviours/units/madnesscombat/jebediah_christoff"
+			}
+		}
+	]
+}

@@ -1,0 +1,30 @@
+{
+	"name": "Astro Vera",
+	"world": "Plants vs. Zombies",
+	"flavour_text": "Your Hero will feel out of this world. And so will your skin.",
+	"hp": 10,
+	"atk": 10,
+	"pt": 10,
+	"sp_atks": [],
+	"textures": {
+		"back": "cardwars:texture/cards/card_backs/unit",
+		"main": "cardwars:texture/cards/units/plantvszombies/astro_vera",
+		"background": "cardwars:texture/cards/worlds/plantvszombies"
+	},
+	"abilities": [
+		{
+			"description": "{heal} 1 {hrt} to Hero.",
+			"ability_type": "cardwars:ability_types/passive",
+			"behaviour": {
+				"resource": "cardwars:behaviours/units/plantvszombies/astro_vera_passive"
+			}
+		},
+		{
+			"description": "+5 Hero Max {hrt}.",
+			"ability_type": "cardwars:ability_types/warcry",
+			"behaviour": {
+				"resource": "cardwars:behaviours/units/plantvszombies/astro_vera_warcry"
+			}
+		}
+	]
+}

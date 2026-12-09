@@ -1,9 +1,10 @@
 {
 	"name": "Cob Cannon",
 	"world": "Plants vs. Zombies",
-	"pt": 1,
-	"hp": 2,
-	"atk": 3,
+	"flavour_text": "A corn cannon.",
+	"hp": 20,
+	"atk": 20,
+	"pt": 20,
 	"sp_atks": [
 		{
 			"resource": "cardwars:attacks/spread"

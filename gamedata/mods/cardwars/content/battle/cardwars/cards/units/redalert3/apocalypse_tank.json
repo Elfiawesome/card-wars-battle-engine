@@ -1,9 +1,10 @@
 {
 	"name": "Apocalypse Tank",
 	"world": "Red Alert 3",
-	"pt": 1,
-	"hp": 2,
-	"atk": 3,
+	"flavour_text": "The Apocalypse Tank is the Soviet Union's ultraheavy battle tank equipped with two extremely powerful 125mm Drakon cannon and one Schuka magnetic harpoon.",
+	"hp": 30,
+	"atk": 20,
+	"pt": 20,
 	"sp_atks": [],
 	"textures": {
 		"back": "cardwars:texture/cards/card_backs/unit",
@@ -12,10 +13,10 @@
 	},
 	"abilities": [
 		{
-			"description": "Deal 50% more damage on front row units",
+			"description": "Deal 50% more damage on front row units.",
 			"ability_type": "cardwars:ability_types/attack",
 			"behaviour": {
-				"resource": "test_ability"
+				"resource": "cardwars:behaviours/units/redalert3/apocalypse_tank"
 			}
 		}
 	]

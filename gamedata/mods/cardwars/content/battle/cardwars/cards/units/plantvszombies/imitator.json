@@ -1,0 +1,23 @@
+{
+	"name": "Imitator",
+	"world": "Plants vs. Zombies",
+	"flavour_text": "When asked the secret to fighting zombies, Imitater replied: \"....\" Truly a master of his craft.",
+	"hp": 1,
+	"atk": 0,
+	"pt": 1,
+	"sp_atks": [],
+	"textures": {
+		"back": "cardwars:texture/cards/card_backs/unit",
+		"main": "cardwars:texture/cards/units/plantvszombies/imitator",
+		"background": "cardwars:texture/cards/worlds/plantvszombies"
+	},
+	"abilities": [
+		{
+			"description": "Copy last placed unit which costs 3 {pt} more than that unit.",
+			"ability_type": "cardwars:ability_types/warcry",
+			"behaviour": {
+				"resource": "cardwars:behaviours/units/plantvszombies/warcry"
+			}
+		}
+	]
+}

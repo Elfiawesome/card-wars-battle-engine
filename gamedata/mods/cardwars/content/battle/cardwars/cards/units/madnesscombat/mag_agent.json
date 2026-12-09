@@ -1,0 +1,15 @@
+{
+	"name": "Mag Agent",
+	"world": "Madness Combat",
+	"flavour_text": "Mag Agents are A.A.H.W members who have been magnified to about two-and-a-half times their regular size.",
+	"hp": 20,
+	"atk": 15,
+	"pt": 10,
+	"sp_atks": [],
+	"textures": {
+		"back": "cardwars:texture/cards/card_backs/unit",
+		"main": "cardwars:texture/cards/units/madnesscombat/mag_agent",
+		"background": "cardwars:texture/cards/worlds/madnesscombat"
+	},
+	"abilities": []
+}
