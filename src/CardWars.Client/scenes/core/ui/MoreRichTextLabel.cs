@@ -1150,7 +1150,7 @@ public partial class MoreRichTextLabel : Control
 		float lineX = x;
 		float lineHeight = 0.0f;
 		bool hasLine = false;
-		bool lineHasWrappedText = false;
+		// bool lineHasWrappedText = false;
 		DocBlock? previousBlock = null;
 		var rowItems = new List<RowItem>();
 
@@ -1172,7 +1172,7 @@ public partial class MoreRichTextLabel : Control
 				lineX = x;
 				lineHeight = 0.0f;
 				hasLine = false;
-				lineHasWrappedText = false;
+				// lineHasWrappedText = false;
 				previousBlock = block;
 				continue;
 			}
@@ -1187,7 +1187,7 @@ public partial class MoreRichTextLabel : Control
 					lineX = x;
 					lineHeight = 0.0f;
 					hasLine = false;
-					lineHasWrappedText = false;
+					// lineHasWrappedText = false;
 				}
 
 				cursorY += PlaceText(blockText, x, cursorY, width);
@@ -1203,23 +1203,23 @@ public partial class MoreRichTextLabel : Control
 				continue;
 			}
 
-			if (block is DocPanel && hasLine && lineHasWrappedText)
-			{
-				ApplyRowAlignment(rowItems, lineHeight);
-				rowItems.Clear();
-				cursorY += lineHeight;
-				lineX = x;
-				lineHeight = 0.0f;
-				hasLine = false;
-				lineHasWrappedText = false;
-			}
+			// if (block is DocPanel && hasLine && lineHasWrappedText)
+			// {
+			// 	ApplyRowAlignment(rowItems, lineHeight);
+			// 	rowItems.Clear();
+			// 	cursorY += lineHeight;
+			// 	lineX = x;
+			// 	lineHeight = 0.0f;
+			// 	hasLine = false;
+			// 	lineHasWrappedText = false;
+			// }
 
 			if (hasLine && lineX + itemWidth > x + width)
 			{
 				if (block is DocText splitText &&
 					TryPlaceSplitText(splitText, x, width, rowItems, ref lineX, ref cursorY, ref lineHeight, ref hasLine))
 				{
-					lineHasWrappedText = true;
+					// lineHasWrappedText = true;
 					continue;
 				}
 
@@ -1229,7 +1229,7 @@ public partial class MoreRichTextLabel : Control
 				lineX = x;
 				lineHeight = 0.0f;
 				hasLine = false;
-				lineHasWrappedText = false;
+				// lineHasWrappedText = false;
 			}
 
 			int textStart = _placedViews.Count;
@@ -1238,10 +1238,10 @@ public partial class MoreRichTextLabel : Control
 			float itemHeight = PlaceBlock(block, lineX, cursorY, itemWidth, trimLeading);
 			rowItems.Add(new RowItem(textStart, _placedViews.Count, panelStart, _panels.Count, itemHeight));
 
-			if (block is DocText placedText && placedText.View != null && placedText.View.GetLineCount() > 1)
-			{
-				lineHasWrappedText = true;
-			}
+			// if (block is DocText placedText && placedText.View != null && placedText.View.GetLineCount() > 1)
+			// {
+			// 	lineHasWrappedText = true;
+			// }
 
 			lineX += itemWidth;
 			lineHeight = Mathf.Max(lineHeight, itemHeight);
