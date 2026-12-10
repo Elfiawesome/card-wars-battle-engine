@@ -70,6 +70,7 @@ public sealed class BatchBAbilityTests
 
 		var state = new GameState();
 		var attacker = CreateUnit(state, EntityId.New());
+		attacker.OwnerPlayerId = null;
 		var target = CreateUnit(state, EntityId.New());
 		attacker.Data.Set("abilities", new ListTag().Add(
 			new CompoundTag()

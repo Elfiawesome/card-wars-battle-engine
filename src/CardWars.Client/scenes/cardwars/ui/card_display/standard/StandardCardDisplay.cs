@@ -5,6 +5,7 @@ using CardWars.Client.scripts.cardwars.registry;
 using CardWars.Core.Data.Tags;
 using CardWars.Core.Registry;
 using Godot;
+using MoreRichTextLabelLib;
 
 namespace CardWars.Client.scenes.cardwars.ui.card_display.standard;
 
@@ -46,6 +47,15 @@ public partial class StandardCardDisplay : CardDisplay
 	private float _idleTime;
 	private Vector2 _mouseOffset;
 
+	private static void ApplyIconResolver(Node root, ClientRegistry registry)
+	{
+		foreach (Node child in root.GetChildren())
+		{
+			if (child is MoreRichTextLabel label)
+				label.SetIconResolver(id => registry.Resources.Instantiate<Texture2D>(id));
+			ApplyIconResolver(child, registry);
+		}
+	}
 	public override void SetData(CompoundTag data, ClientRegistry registry)
 	{
 		if (BackgroundArt is not { } backgroundArt) return;
@@ -139,6 +149,7 @@ public partial class StandardCardDisplay : CardDisplay
 						});
 					}
 					abilitiesContainer.Call("set_items", abilityItems);
+					ApplyIconResolver(abilitiesContainer, registry);
 				}
 
 				// Set SP Atk

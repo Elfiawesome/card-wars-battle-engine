@@ -15,6 +15,7 @@
 // The experimental static TextServer renderer lives in Experimental/ and is
 // not required for this control.
 
+using CardWars.Core.Registry;
 using Godot;
 using System;
 using System.Collections.Generic;
@@ -33,6 +34,7 @@ public enum DocBlockKind
 	Panel,
 	Margin,
 	Break,
+	Icon,
 }
 
 public abstract class DocBlock
@@ -76,6 +78,18 @@ public sealed class DocPanel : DocBlock
 	public DocPanel()
 	{
 		Kind = DocBlockKind.Panel;
+	}
+}
+
+public sealed class DocIcon : DocBlock
+{
+	public ResourceId Resource { get; }
+	public TextureRect? View { get; set; }
+
+	public DocIcon(ResourceId resource)
+	{
+		Kind = DocBlockKind.Icon;
+		Resource = resource;
 	}
 }
 
@@ -180,6 +194,16 @@ public sealed class BbcodeDocumentParser
 			_pos = close + 1;
 
 			ParseTag(inner, out string name, out bool isClosing, out string value, out string rest);
+
+			if (name.Equals("icon", StringComparison.OrdinalIgnoreCase))
+			{
+				if (isClosing) continue;
+
+				FlushText(destination);
+				var iconResource = ResourceId.Parse(value.Length > 0 ? value : rest);
+				if (!iconResource.IsEmpty) destination.Children.Add(new DocIcon(iconResource));
+				continue;
+			}
 
 			if (name.Equals("panel", StringComparison.OrdinalIgnoreCase) ||
 				name.Equals("margin", StringComparison.OrdinalIgnoreCase))
@@ -678,6 +702,7 @@ public partial class MoreRichTextLabel : Control
 	private Godot.Collections.Array<RichTextEffect> _customEffects = new();
 	private DocSequence? _root;
 	private readonly List<DocText> _textNodes = new();
+	private readonly List<DocIcon> _iconNodes = new();
 	private readonly List<DocPanel> _panels = new();
 	private readonly Dictionary<DocText, float> _preferredTextWidths = new();
 	private readonly HashSet<StyleBox> _connectedStyles = new();
@@ -687,6 +712,13 @@ public partial class MoreRichTextLabel : Control
 
 	public float ContentHeight => _contentHeight;
 	public int TextBlockCount => _textNodes.Count;
+	public Func<ResourceId, Texture2D?>? IconResolver { get; private set; }
+
+	public void SetIconResolver(Func<ResourceId, Texture2D?>? resolver)
+	{
+		IconResolver = resolver;
+		if (IsInsideTree()) Rebuild();
+	}
 
 	public override void _Ready()
 	{
@@ -716,7 +748,18 @@ public partial class MoreRichTextLabel : Control
 			}
 		}
 
+		foreach (DocIcon icon in _iconNodes)
+		{
+			if (icon.View != null && IsInstanceValid(icon.View))
+			{
+				RemoveChild(icon.View);
+				icon.View.Free();
+				icon.View = null;
+			}
+		}
+
 		_textNodes.Clear();
+		_iconNodes.Clear();
 		_preferredTextWidths.Clear();
 
 		foreach (SplitTextViews split in _splitViews.Values)
@@ -767,6 +810,10 @@ public partial class MoreRichTextLabel : Control
 					CreateLeaf(textBlock);
 					break;
 
+				case DocIcon icon:
+					CreateIcon(icon);
+					break;
+
 				case DocPanel panel:
 					CreateViews(panel.Content);
 					break;
@@ -809,6 +856,21 @@ public partial class MoreRichTextLabel : Control
 
 		block.View = leaf;
 		_textNodes.Add(block);
+	}
+
+	private void CreateIcon(DocIcon icon)
+	{
+		var view = new TextureRect
+		{
+			MouseFilter = MouseFilterEnum.Ignore,
+			ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
+			StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
+			Texture = IconResolver?.Invoke(icon.Resource),
+		};
+
+		AddChild(view, false, InternalMode.Front);
+		icon.View = view;
+		_iconNodes.Add(icon);
 	}
 
 	private void ConfigureLeafInput(RichTextLabel leaf)
@@ -895,6 +957,11 @@ public partial class MoreRichTextLabel : Control
 			}
 		}
 
+		foreach (DocIcon icon in _iconNodes)
+		{
+			if (icon.View == null || !IsInstanceValid(icon.View)) return true;
+		}
+
 		foreach (SplitTextViews split in _splitViews.Values)
 		{
 			if (split.Head == null || split.Tail == null ||
@@ -940,6 +1007,12 @@ public partial class MoreRichTextLabel : Control
 			{
 				text.View.Visible = false;
 			}
+		}
+
+		foreach (DocIcon icon in _iconNodes)
+		{
+			if (icon.View != null && IsInstanceValid(icon.View))
+				icon.View.Visible = false;
 		}
 
 		foreach (SplitTextViews split in _splitViews.Values)
@@ -1078,6 +1151,7 @@ public partial class MoreRichTextLabel : Control
 		float lineHeight = 0.0f;
 		bool hasLine = false;
 		bool lineHasWrappedText = false;
+		DocBlock? previousBlock = null;
 		var rowItems = new List<RowItem>();
 
 		foreach (DocBlock block in sequence.Children)
@@ -1099,6 +1173,7 @@ public partial class MoreRichTextLabel : Control
 				lineHeight = 0.0f;
 				hasLine = false;
 				lineHasWrappedText = false;
+				previousBlock = block;
 				continue;
 			}
 
@@ -1116,6 +1191,7 @@ public partial class MoreRichTextLabel : Control
 				}
 
 				cursorY += PlaceText(blockText, x, cursorY, width);
+				previousBlock = block;
 				continue;
 			}
 
@@ -1158,7 +1234,8 @@ public partial class MoreRichTextLabel : Control
 
 			int textStart = _placedViews.Count;
 			int panelStart = _panels.Count;
-			float itemHeight = PlaceBlock(block, lineX, cursorY, itemWidth);
+			var trimLeading = !hasLine && previousBlock is DocPanel or DocIcon;
+			float itemHeight = PlaceBlock(block, lineX, cursorY, itemWidth, trimLeading);
 			rowItems.Add(new RowItem(textStart, _placedViews.Count, panelStart, _panels.Count, itemHeight));
 
 			if (block is DocText placedText && placedText.View != null && placedText.View.GetLineCount() > 1)
@@ -1169,6 +1246,7 @@ public partial class MoreRichTextLabel : Control
 			lineX += itemWidth;
 			lineHeight = Mathf.Max(lineHeight, itemHeight);
 			hasLine = true;
+			previousBlock = block;
 		}
 
 		if (hasLine)
@@ -1219,12 +1297,12 @@ public partial class MoreRichTextLabel : Control
 		};
 	}
 
-	private float PlaceBlock(DocBlock block, float x, float y, float width)
+	private float PlaceBlock(DocBlock block, float x, float y, float width, bool trimLeading)
 	{
 		switch (block)
 		{
 			case DocText text:
-				return PlaceText(text, x, y, width);
+				return PlaceText(text, x, y, width, trimLeading);
 
 			case DocMargin margin:
 				{
@@ -1253,6 +1331,9 @@ public partial class MoreRichTextLabel : Control
 					return height;
 				}
 
+			case DocIcon icon:
+				return PlaceIcon(icon, x, y);
+
 			case DocSequence sequence:
 				return LayoutSequence(sequence, x, y, width);
 
@@ -1261,7 +1342,7 @@ public partial class MoreRichTextLabel : Control
 		}
 	}
 
-	private float PlaceText(DocText text, float x, float y, float width)
+	private float PlaceText(DocText text, float x, float y, float width, bool trimLeading = false)
 	{
 		RichTextLabel? view = text.View;
 		if (view == null || !IsInstanceValid(view))
@@ -1269,7 +1350,25 @@ public partial class MoreRichTextLabel : Control
 			return 0.0f;
 		}
 
+		view.Text = trimLeading ? text.Markup.TrimStart(' ', '\t') : text.Markup;
 		return PlaceTextView(view, x, y, width);
+	}
+
+	private float PlaceIcon(DocIcon icon, float x, float y)
+	{
+		if (icon.View is null || !IsInstanceValid(icon.View)) return 0.0f;
+
+		var size = GetIconSize();
+		icon.View.Position = new Vector2(x, y);
+		icon.View.Size = new Vector2(size, size);
+		icon.View.Visible = true;
+		return size;
+	}
+
+	private float GetIconSize()
+	{
+		var size = GetThemeFontSize("normal_font_size", "RichTextLabel");
+		return size > 0 ? size : 16.0f;
 	}
 
 	private float GetPreferredWidth(DocBlock block)
@@ -1289,6 +1388,9 @@ public partial class MoreRichTextLabel : Control
 
 			case DocMargin margin:
 				return margin.Left + GetSequencePreferredWidth(margin.Content) + margin.Right;
+
+			case DocIcon:
+				return GetIconSize();
 
 			case DocSequence sequence:
 				return GetSequencePreferredWidth(sequence);

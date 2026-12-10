@@ -6,6 +6,7 @@ using CardWars.Client.scripts.cardwars.registry;
 using CardWars.Core.Data.Tags;
 using CardWars.Core.Registry;
 using Godot;
+using MoreRichTextLabelLib;
 using System;
 using System.Collections.Generic;
 
@@ -83,6 +84,15 @@ public partial class InspectionPanelManager : Control
 		_inspectionPanels.Clear();
 	}
 
+	private static void ApplyIconResolver(Node root, ClientRegistry registry)
+	{
+		foreach (Node child in root.GetChildren())
+		{
+			if (child is MoreRichTextLabel label)
+				label.SetIconResolver(id => registry.Resources.Instantiate<Texture2D>(id));
+			ApplyIconResolver(child, registry);
+		}
+	}
 	private void ApplyInspectionData(Control panel, CardInspectionData data, ClientRegistry clientRegistry)
 	{
 		if (panel.HasMethod("set_content"))
@@ -91,6 +101,7 @@ public partial class InspectionPanelManager : Control
 				? clientRegistry.Resources.Instantiate<Texture2D>(iconId) ?? new ImageTexture()
 				: new ImageTexture();
 			panel.Call("set_content", data.Title, texture, data.Text, data.Color);
+			ApplyIconResolver(panel, clientRegistry);
 		}
 
 		if (data.Grid is not { } grid || !panel.HasMethod("set_grid")) return;

@@ -81,7 +81,9 @@ public class KeywordMapRegistry : Registry<ResourceId, KeywordDefinition>
 		{
 			var name = status.GetString("name");
 			var color = status.GetString("color", "#ffffff");
-			return $"[panel modulate={color}][margin=2] {name} [/margin][/panel]";
+			var texture = status.GetString("texture");
+			var icon = string.IsNullOrWhiteSpace(texture) ? "" : $"[icon={texture}]";
+			return $"[panel modulate={color}][margin=2] {icon} {name} [/margin][/panel]";
 		}
 
 		return null;
