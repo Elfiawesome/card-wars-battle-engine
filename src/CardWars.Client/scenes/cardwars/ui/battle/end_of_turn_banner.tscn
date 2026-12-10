@@ -2,10 +2,17 @@
 
 [ext_resource type="FontFile" uid="uid://cduys6ri5daps" path="res://assets/cardwars/font/rajdhani/rajdhani_bold.ttf" id="1_h0jt5"]
 [ext_resource type="Script" uid="uid://cejnvuyoqxae4" path="res://scenes/cardwars/ui/battle/end_of_turn_banner.gd" id="2_yrqs6"]
+[ext_resource type="Shader" uid="uid://barudjfba1sse" path="res://assets/cardwars/shader/blur.gdshader" id="3_bd481"]
 
 [sub_resource type="Theme" id="Theme_30tpu"]
 default_font = ExtResource("1_h0jt5")
 default_font_size = 64
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_8yub2"]
+shader = ExtResource("3_bd481")
+shader_parameter/blur_amount = 2.5
+shader_parameter/saturation = 1.6
+shader_parameter/tint = Color(1, 1, 1, 0)
 
 [node name="EndOfTurnBanner" type="MarginContainer" unique_id=1034392448]
 anchors_preset = 14
@@ -21,18 +28,21 @@ theme = SubResource("Theme_30tpu")
 script = ExtResource("2_yrqs6")
 
 [node name="Control" type="Control" parent="." unique_id=13989478]
+material = SubResource("ShaderMaterial_8yub2")
 layout_mode = 2
 mouse_filter = 2
 
 [node name="Left" type="ColorRect" parent="Control" unique_id=1706878205]
+use_parent_material = true
+custom_minimum_size = Vector2(80.72, 0)
 layout_mode = 1
 anchors_preset = 9
 anchor_bottom = 1.0
 grow_vertical = 2
 mouse_filter = 2
-color = Color(0, 0, 0, 0.4862745)
 
 [node name="Right" type="ColorRect" parent="Control" unique_id=577237455]
+use_parent_material = true
 layout_mode = 1
 anchors_preset = 11
 anchor_left = 1.0
@@ -41,7 +51,16 @@ anchor_bottom = 1.0
 grow_horizontal = 0
 grow_vertical = 2
 mouse_filter = 2
-color = Color(0, 0, 0, 0.4862745)
+
+[node name="TopBar" type="ColorRect" parent="Control" unique_id=1525792581]
+custom_minimum_size = Vector2(0, 10)
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_bottom = 10.0
+grow_horizontal = 0
+mouse_filter = 2
 
 [node name="MarginContainer" type="MarginContainer" parent="." unique_id=60627929]
 layout_mode = 2

@@ -98,20 +98,26 @@ public class BattleInstance : ServerInstance
 		return false;
 	}
 
+	private int tick = 0;
 	public override void Tick(float deltaTime)
 	{
-		foreach (var b in _TEMP_bots)
+		// HAHA this is so jank...
+		tick++;
+		if ((tick % 100) == 0)
 		{
-			if (Engine?.State is { } state)
+			foreach (var b in _TEMP_bots)
 			{
-				if (state.Ext.GetOrCreate<CardWarsBattleState>().Turn.AllowedPlayerInputs.Contains(b.Key))
+				if (Engine?.State is { } state)
 				{
-					bool isItDone = false;
-					while (!isItDone)
+					if (state.Ext.GetOrCreate<CardWarsBattleState>().Turn.AllowedPlayerInputs.Contains(b.Key))
 					{
-						isItDone = b.Value.Think(state, b.Key, out var inputs);
-						Engine.Registry.Logger.Info(inputs);
-						foreach (var input in inputs) { Engine.HandleInput(b.Key, input); }
+						bool isItDone = false;
+						while (!isItDone)
+						{
+							isItDone = b.Value.Think(state, b.Key, out var inputs);
+							Engine.Registry.Logger.Info(inputs);
+							foreach (var input in inputs) { Engine.HandleInput(b.Key, input); }
+						}
 					}
 				}
 			}

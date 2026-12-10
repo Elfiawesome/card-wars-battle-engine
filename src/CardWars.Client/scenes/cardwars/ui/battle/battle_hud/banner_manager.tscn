@@ -3,6 +3,7 @@
 [ext_resource type="Script" uid="uid://ctboh6gi1gwqh" path="res://scenes/cardwars/ui/battle/battle_hud/BannerManager.cs" id="1_orrgp"]
 
 [node name="BannerManager" type="Control" unique_id=1917106922]
+z_index = 100
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0

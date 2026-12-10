@@ -26,13 +26,18 @@ public partial class BannerManager : Control, IOverlayController
 
 			var mainText = "";
 			var subText = "";
-			if (battleState.Turn.TurnIndex > 0 && battleState.Turn.TurnIndex < battleState.Turn.TurnOrder.Count)
+			var colorHex = "#080a1673";
+			if (battleState.Turn.TurnIndex >= 0 && battleState.Turn.TurnIndex < battleState.Turn.TurnOrder.Count)
 			{
 				var currentPlayer = battleState.Turn.TurnOrder[battleState.Turn.TurnIndex];
 				if (state.Require<Player>(currentPlayer) is { } player)
 				{
 					mainText = player.Name + "'s Turn";
 					subText = battleState.Turn.Phase.ToString().ToUpper();
+					
+					colorHex = 	(battleState.Turn.Phase == TurnPhase.Setup) ? "#080a1673" :  //IDK If the color here is good
+								(battleState.Turn.Phase == TurnPhase.Attacking) ? "#783b3073" : 
+								"#080a1673";
 				}
 			}
 
@@ -40,6 +45,7 @@ public partial class BannerManager : Control, IOverlayController
 			{
 				{"main", mainText},
 				{"sub", subText},
+				{"background_color", new Color(colorHex)},
 			});
 
 			AddChild(node);
