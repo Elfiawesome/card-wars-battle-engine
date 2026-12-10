@@ -7,7 +7,5 @@
 		{
 			"resource": "cardwars:behaviours/status_effects/stun"
 		}
-	],
-	"turns": 1,
-	"turns_max": 1
+	]
 }

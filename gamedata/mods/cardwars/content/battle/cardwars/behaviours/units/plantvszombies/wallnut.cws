@@ -1,6 +1,6 @@
 on event @cardwars:unit_played_event {
 	if event.card_id == self.id {
-		let data = @cardwars:status_effect_data("cardwars:status_effects/def");
+		let data = @cardwars:status_effect_data("cardwars:status_effects/def", amount: 10);
 		let status_id = @cardwars:new_entity_id();
 		stage new @cardwars:instantiate_status_effect_block {
 			id: status_id,

@@ -1,6 +1,6 @@
 on event @cardwars:unit_hit_event {
 	if event.attacker_id == self.id && !@cardwars:has_status_from(event.target_id, "cardwars:status_effects/burn", self.id) {
-		let data = @cardwars:status_effect_data("cardwars:status_effects/burn");
+		let data = @cardwars:status_effect_data("cardwars:status_effects/burn", amount: 6, turns: 2);
 		let status_id = @cardwars:new_entity_id();
 		stage new @cardwars:instantiate_status_effect_block {
 			id: status_id,

@@ -7,8 +7,5 @@
 		{
 			"resource": "cardwars:behaviours/status_effects/burn"
 		}
-	],
-	"amount": 6,
-	"turns": 2,
-	"turns_max": 2
+	]
 }

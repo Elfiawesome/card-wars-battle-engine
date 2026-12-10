@@ -1,5 +1,5 @@
 {
-	"name": "DEF",
+	"name": "Def",
 	"texture": "cardwars:texture/icon/status_effects/immunity",
 	"color": "#06b6d4",
 	"description": "Reduces incoming damage by {amount}.",
@@ -7,6 +7,5 @@
 		{
 			"resource": "cardwars:behaviours/status_effects/def"
 		}
-	],
-	"amount": 10
+	]
 }

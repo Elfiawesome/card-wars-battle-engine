@@ -10,18 +10,24 @@ public sealed class StatusEffectDataFunction(BattleEngineRegistry registry) : ID
 {
 	public DataTag Invoke(ScriptContext context, IReadOnlyDictionary<string, DataTag> arguments)
 	{
-		var id = arguments.Values.OfType<StringTag>().FirstOrDefault()?.Value;
-		if (id is null) return new NullTag();
+		var definitionId = arguments.Values.OfType<StringTag>().FirstOrDefault()?.Value;
+		if (definitionId is null) return new NullTag();
 
-		var definitionId = ResourceId.Parse(id);
-		var preset = registry.GetExtension<CardWarsDefinitions>()?.StatusEffectDefinitions.Get(definitionId)?.Clone();
+		var id = ResourceId.Parse(definitionId);
+		var preset = registry.GetExtension<CardWarsDefinitions>()?.StatusEffectDefinitions.Get(id)?.Clone();
 		if (preset is null)
 		{
-			registry.Logger.Warn($"Unknown status effect definition [{definitionId}]");
+			registry.Logger.Warn($"Unknown status effect definition [{id}]");
 			return new NullTag();
 		}
 
-		preset.Set("definition_id", definitionId.ToString());
+		preset.Set("definition_id", id.ToString());
+		foreach (var (name, value) in arguments)
+		{
+			if (name is "arg0" or "id" or "definition_id") continue;
+			preset.Set(name, value.Clone());
+		}
+
 		return preset;
 	}
 }

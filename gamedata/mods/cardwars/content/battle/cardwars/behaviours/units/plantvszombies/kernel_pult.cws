@@ -1,6 +1,6 @@
 on event @cardwars:unit_attack_event {
 	if event.attacker_id == self.id && @cardwars:ability_ready(self.id, 0) {
-		let data = @cardwars:status_effect_data("cardwars:status_effects/stun");
+		let data = @cardwars:status_effect_data("cardwars:status_effects/stun", turns: 1);
 		let status_id = @cardwars:new_entity_id();
 		stage new @cardwars:instantiate_status_effect_block {
 			id: status_id,
