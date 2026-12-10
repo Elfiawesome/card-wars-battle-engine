@@ -110,6 +110,7 @@ public class EndOfTurnTickEventHandler : IEventHandler<EndOfTurnTickEvent>
 		// Handle Ability Ticking
 		foreach (var card in context.State.OfType<GenericCard>())
 		{
+			if (!card.IsPlayed) continue;
 			if (card.Data.GetList("abilities") is not { } abilities) continue;
 
 			for (var index = 0; index < abilities.Items.Count; index++)

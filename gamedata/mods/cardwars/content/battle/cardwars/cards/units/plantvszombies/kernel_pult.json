@@ -1,8 +1,8 @@
 {
-	"name": "Imitator",
+	"name": "Kernel Pult",
 	"world": "Plants vs. Zombies",
 	"flavour_text": "My favorite insect? No, not the European Corn Borer. It's the butterfly!",
-	"hp": 10,
+	"hp": 999910,
 	"atk": 10,
 	"pt": 10,
 	"sp_atks": [
@@ -20,7 +20,7 @@
 			"description": "Inflict {cardwars:status_effects/stun} for 1 turn. {cardwars:keyword/cooldown amount=1}",
 			"ability_type": "cardwars:ability_types/attack",
 			"cooldown": 0,
-			"cooldown_max": 2,
+			"cooldown_max": 1,
 			"behaviour": {
 				"resource": "cardwars:behaviours/units/plantvszombies/kernel_pult"
 			}

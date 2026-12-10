@@ -20,6 +20,6 @@ public sealed class SetAbilityCooldownBlockHandler : IBlockHandler<SetAbilityCoo
 		if (context.Get<GenericCard>(request.CardId) is not { } card) return;
 		if (card.Data.GetList("abilities")?.Items.ElementAtOrDefault(request.AbilityIndex) is not CompoundTag ability) return;
 
-		ability.Set("cooldown", request.Value ?? 0);
+		ability.Set("cooldown", (request.Value ?? 0) - 1); // UH LET'S JS IGNORE THIS OKAY CUZ WE NEED IT.
 	}
 }

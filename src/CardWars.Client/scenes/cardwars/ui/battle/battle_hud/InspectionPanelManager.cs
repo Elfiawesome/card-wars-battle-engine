@@ -16,6 +16,8 @@ public partial class InspectionPanelManager : Control
 	public enum PanelGroupings { Ability, AbilityType, SpAtks, StatusEffects }
 
 	private const float PANEL_GAP = 12f;
+	private const float MIN_PANEL_WIDTH = 320f;
+	private const float MAX_PANEL_WIDTH = 460f;
 
 	private readonly List<Control> _inspectionPanels = [];
 	public VBoxContainer Container => GetNode<VBoxContainer>("VBoxContainer");
@@ -51,7 +53,8 @@ public partial class InspectionPanelManager : Control
 	{
 		if (_inspectionPanels.Count == 0) return;
 
-		Container.Size = new(rect.Size.X, 0);
+		var panelWidth = Mathf.Clamp(rect.Size.X, MIN_PANEL_WIDTH, MAX_PANEL_WIDTH);
+		Container.Size = new(panelWidth, 0);
 
 		var xside = Math.Sign(Size.X / 2 - rect.Position.X);
 		if (xside == 0) xside = 1;
@@ -196,6 +199,13 @@ public partial class InspectionPanelManager : Control
 							if (tag is not CompoundTag ability) continue;
 
 							var desc = registry.KeywordsMap.Parse(ability.GetString("description"), null, registry);
+							var max = ability.GetInt("cooldown_max");
+							if (max > 0)
+							{
+								var current = Math.Max(ability.GetInt("cooldown"), 0);
+								var status = current >= max ? "READY" : $"{current}/{max}";
+								desc += $" [color=#facc15]{status}[/color]";
+							}
 
 							var typePointer = ability.GetString("ability_type");
 							var abilityType = string.IsNullOrWhiteSpace(typePointer)

@@ -89,11 +89,11 @@ layout_mode = 2
 custom_minimum_size = Vector2(100, 0)
 layout_mode = 2
 size_flags_horizontal = 3
-size_flags_vertical = 1
 theme = SubResource("Theme_o23xf")
 script = ExtResource("5_o23xf")
-DefaultPanelStyle = ExtResource("8_style")
 Text = "Error Text"
+DefaultPanelStyle = ExtResource("8_style")
+RowAlignment = 1
 
 [node name="MarginContainer" type="MarginContainer" parent="VBoxContainer/MarginContainer/MarginContainer/VBoxContainer/MarginContainer/HBoxContainer" unique_id=1017035070]
 layout_mode = 2
