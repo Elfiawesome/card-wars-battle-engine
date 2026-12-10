@@ -97,7 +97,8 @@ public class VanillaMod : IBattleEngineMod
 		registry.BlockHandlers.Register(new ModifyUnitSlotPositionBlockHandler());
 		registry.BlockHandlers.Register(new MarkHeroDefeatedBlockHandler());
 		registry.BlockHandlers.Register(new MarkPlayerDefeatedBlockHandler());
-		registry.BlockHandlers.Register(new ModifyLayoutBlockHandler());
+		registry.BlockHandlers.Register(new ModifyLayoutBlockHandler());		
+		registry.BlockHandlers.Register(new ModifyPlayerNameBlockHandler());
 		registry.BlockHandlers.Register(new ModifyPlayerPtBlockHandler());
 		registry.BlockHandlers.Register(new ModifyPlayerTeamBlockHandler());
 		registry.BlockHandlers.Register(new PromptBlockHandler());

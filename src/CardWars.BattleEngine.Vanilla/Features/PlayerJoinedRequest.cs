@@ -12,6 +12,7 @@ namespace CardWars.BattleEngine.Vanilla.Features;
 
 public sealed class PlayerBattleSetup
 {
+	[DataTag] public string Name { get; set; } = "";
 	[DataTag] public List<PlayerDeck> Decks { get; set; } = [];
 	[DataTag] public List<ResourceId> Heroes { get; set; } = [];
 }
@@ -31,6 +32,7 @@ public class PlayerJoinedRequestInputHandler : IInputHandler<PlayerJoinedRequest
 		BlockBatch batch = new([]);
 		batch.Blocks.Add(new InstantiatePlayerBlock(request.Id));
 		batch.Blocks.Add(new ModifyPlayerTeamBlock(request.Id, request.RequestedTeam));
+		batch.Blocks.Add(new ModifyPlayerNameBlock(request.Id, request.Setup?.Name ?? "UNKNOWN"));
 
 		var turnState = context.Transaction.State.Ext.GetOrCreate<CardWarsBattleState>().Turn.Clone();
 		turnState.TurnOrder.Add(request.Id);

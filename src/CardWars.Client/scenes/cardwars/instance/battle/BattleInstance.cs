@@ -42,6 +42,7 @@ public partial class BattleInstance : ClientInstance
 	// UI Overlay
 	private BattleGameOverOverlay? _gameOverOverlay;
 	private DeckSelectionPrompt? _drawPrompt;
+	private int _lastTurnIndex = 0;
 
 	// Managers
 	public BattleAnimationHandler AnimationHandler = new();
@@ -49,6 +50,7 @@ public partial class BattleInstance : ClientInstance
 	public BattleActionValidator? ActionValidator { get; private set; }
 	public HandManager? HandManager { get; private set; }
 	public InspectionPanelManager? InspectionPanel { get; private set; }
+	public BannerManager? BannerManager { get; private set; }
 
 
 	// Battle-related States
@@ -135,6 +137,11 @@ public partial class BattleInstance : ClientInstance
 
 		if (HandManager is not null)
 			HandManager.InspectionPanels = InspectionPanel;
+		
+		BannerManager = Context.Overlays.Open<BannerManager>(new OverlayRequest(
+			OverlayScope.Instance,
+			OverlayKind.Hud,
+			SharedIds.UI.BannerManager));
 
 		if (AttackControllerNode is not null) AttackControllerNode.Setup(this, HandManager);
 		if (CardPlayController is not null) CardPlayController.Setup(this, HandManager);
@@ -215,6 +222,9 @@ public partial class BattleInstance : ClientInstance
 	{
 		if (BattleView is null) return;
 		if (PlayspaceNode is null) return;
+
+		// Add visual turn banner
+		BannerManager?.UpdateBanners(State, Registry);
 
 		// Handle Entity Clenup & Handling
 		BattleView.EntityViewHandlers.Execute(this, State);

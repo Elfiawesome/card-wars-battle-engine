@@ -73,6 +73,7 @@ public class BattleInstance : ServerInstance
 		reason = null;
 		return new PlayerBattleSetup
 		{
+			Name = player.Username,
 			Decks = [.. profile.Decks.Select(deck => deck.Copy())],
 			Heroes = [.. profile.Heroes]
 		};
@@ -286,10 +287,11 @@ public class TEMP_Bot()
 		return null;
 	}
 
-	public PlayerBattleSetup CreateDefault()
+	public PlayerBattleSetup CreateDefault(string defaultName = "Default")
 	{
 		return new()
 		{
+			Name = defaultName,
 			Decks = [
 				new() {
 					DeckType = CardWarsIds.Vanilla("deck_types/unit"),

@@ -21,14 +21,21 @@ public static class SharedIds
 	// UI
 	public static class UI
 	{
+		// Built in UIs
 		public static readonly ResourceId StandardCardDisplay = CardWarsIds.Vanilla("standard_card_display");
 		public static readonly ResourceId StandardCardInspectionPanel = CardWarsIds.Vanilla("standard_card_inspection_panel");
 		public static readonly ResourceId LineArrow = CardWarsIds.Vanilla("line_arrow");
 		public static readonly ResourceId TargetHighlight = CardWarsIds.Vanilla("target_highlight");
+
+		// Banner UIs
+		public static readonly ResourceId BattleGameOver = CardWarsIds.Vanilla("battle_game_over");
+		public static readonly ResourceId EndOfTurnBanner = CardWarsIds.Vanilla("end_of_turn_banner");
+
+		// Overlay Managers
 		public static readonly ResourceId BattleHandManager = CardWarsIds.Vanilla("battle_hand_manager");
 		public static readonly ResourceId BattleInspectionPanelManager = CardWarsIds.Vanilla("battle_inspection_panel_manager");
+		public static readonly ResourceId BannerManager = CardWarsIds.Vanilla("banner_manager");
 		public static readonly ResourceId BattleMouseControl = CardWarsIds.Vanilla("battle_mouse_control");
-		public static readonly ResourceId BattleGameOver = CardWarsIds.Vanilla("battle_game_over");
 	}
 
 	// Battle Entity Objects

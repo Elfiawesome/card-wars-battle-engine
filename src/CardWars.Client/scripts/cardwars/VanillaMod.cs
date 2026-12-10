@@ -40,7 +40,10 @@ public class VanillaMod : IClientMod
 		registry.UserInterface.Register(SharedIds.UI.BattleHandManager, "res://scenes/cardwars/ui/battle/battle_hud/hand_manager.tscn");
 		registry.UserInterface.Register(SharedIds.UI.BattleInspectionPanelManager, "res://scenes/cardwars/ui/battle/battle_hud/inspection_panel_manager.tscn");
 		registry.UserInterface.Register(SharedIds.UI.BattleMouseControl, "res://scenes/cardwars/ui/battle/battle_hud/mouse_control.tscn");
+		registry.UserInterface.Register(SharedIds.UI.BannerManager, "res://scenes/cardwars/ui/battle/battle_hud/banner_manager.tscn");
+		
 		registry.UserInterface.Register(SharedIds.UI.BattleGameOver, "res://scenes/cardwars/ui/battle/battle_game_over.tscn");
+		registry.UserInterface.Register(SharedIds.UI.EndOfTurnBanner, "res://scenes/cardwars/ui/battle/end_of_turn_banner.tscn");
 		registry.UserInterface.Register(SharedIds.Prompts.EntityTarget, "res://scenes/cardwars/ui/prompts/entity_target_prompt.tscn");
 		registry.UserInterface.Register(SharedIds.Prompts.SelectHandCards, "res://scenes/cardwars/ui/prompts/card_selection_prompt.tscn");
 		registry.UserInterface.Register(SharedIds.Prompts.SelectOption, "res://scenes/cardwars/ui/prompts/option_prompt.tscn");

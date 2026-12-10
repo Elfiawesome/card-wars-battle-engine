@@ -1,0 +1,70 @@
+[gd_scene format=3 uid="uid://blk4vrk3fogn6"]
+
+[ext_resource type="FontFile" uid="uid://cduys6ri5daps" path="res://assets/cardwars/font/rajdhani/rajdhani_bold.ttf" id="1_h0jt5"]
+[ext_resource type="Script" uid="uid://cejnvuyoqxae4" path="res://scenes/cardwars/ui/battle/end_of_turn_banner.gd" id="2_yrqs6"]
+
+[sub_resource type="Theme" id="Theme_30tpu"]
+default_font = ExtResource("1_h0jt5")
+default_font_size = 64
+
+[node name="EndOfTurnBanner" type="MarginContainer" unique_id=1034392448]
+anchors_preset = 14
+anchor_top = 0.5
+anchor_right = 1.0
+anchor_bottom = 0.5
+offset_top = -62.5
+offset_bottom = 62.5
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme = SubResource("Theme_30tpu")
+script = ExtResource("2_yrqs6")
+
+[node name="Control" type="Control" parent="." unique_id=13989478]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="Left" type="ColorRect" parent="Control" unique_id=1706878205]
+layout_mode = 1
+anchors_preset = 9
+anchor_bottom = 1.0
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0, 0, 0, 0.4862745)
+
+[node name="Right" type="ColorRect" parent="Control" unique_id=577237455]
+layout_mode = 1
+anchors_preset = 11
+anchor_left = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 0
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0, 0, 0, 0.4862745)
+
+[node name="MarginContainer" type="MarginContainer" parent="." unique_id=60627929]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/margin_left = 15
+theme_override_constants/margin_top = 15
+theme_override_constants/margin_right = 15
+theme_override_constants/margin_bottom = 15
+
+[node name="VBoxContainer" type="VBoxContainer" parent="MarginContainer" unique_id=659988521]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 0
+
+[node name="Main" type="Label" parent="MarginContainer/VBoxContainer" unique_id=842966114]
+layout_mode = 2
+text = "MAIN TEXT"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Sub" type="Label" parent="MarginContainer/VBoxContainer" unique_id=2129403739]
+layout_mode = 2
+theme_override_font_sizes/font_size = 32
+text = "SUB TEXT"
+horizontal_alignment = 1
+vertical_alignment = 1
