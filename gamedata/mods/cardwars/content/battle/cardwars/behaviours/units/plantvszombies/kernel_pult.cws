@@ -1,0 +1,20 @@
+on event @cardwars:unit_attack_event {
+	if event.attacker_id == self.id && @cardwars:ability_ready(self.id, 0) {
+		let data = @cardwars:status_effect_data("cardwars:status_effects/stun");
+		let status_id = @cardwars:new_entity_id();
+		stage new @cardwars:instantiate_status_effect_block {
+			id: status_id,
+			data: data
+		};
+		stage new @cardwars:attach_status_effect_block {
+			card_id: event.target_id,
+			status_effect_id: status_id,
+			source_card_id: self.id
+		};
+		stage new @cardwars:set_ability_cooldown_block {
+			card_id: self.id,
+			ability_index: 0,
+			value: 0
+		};
+	}
+}

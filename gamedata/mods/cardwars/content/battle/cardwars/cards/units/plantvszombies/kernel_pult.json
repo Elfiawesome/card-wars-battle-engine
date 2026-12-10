@@ -19,6 +19,8 @@
 		{
 			"description": "Inflict {cardwars:status_effects/stun} for 1 turn. {cardwars:keyword/cooldown amount=1}",
 			"ability_type": "cardwars:ability_types/attack",
+			"cooldown": 0,
+			"cooldown_max": 2,
 			"behaviour": {
 				"resource": "cardwars:behaviours/units/plantvszombies/kernel_pult"
 			}

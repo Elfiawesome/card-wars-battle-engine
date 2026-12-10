@@ -515,8 +515,8 @@ The plan is complete only when:
 - Added status attach/create/detach/data blocks, EndOfTurnTickEvent, UnitTakeDamageEvent event type, and CWS member assignment.
 - Batch A implemented: Auditor, Doubled Mint, Wall-Nut. Wall-Nut now applies a DEF status; DEF is no longer a card stat.
 - Added Burn, Stun, and Taunt status behaviours and CWS presets. DEF temporarily uses the immunity icon.
-- Batch A and status tests pass; 166 tests total.
-- Next: freeze/poison/dodge/fragile/immunity statuses and Batch B abilities (Fastpass, Kernel Pult, Assault Destroyer).
+- Batch A and status tests pass; 169 tests total.
+- Batch B started: Fastpass applies Burn per hit with source-aware stacking; Kernel Pult uses generic ability cooldowns configured through ability data. Cooldown ticking is centralized in the end-of-turn handler and uses ModifyAbilityCooldownBlock.- Next: Assault Destroyer active ability, remaining statuses, and manual UI verification.
 
 - Status effect display: StatusEffectNode3D icons are arranged under each card by StatusEffectViewHandler using Card3D.StatusEffectAnchor. 
 

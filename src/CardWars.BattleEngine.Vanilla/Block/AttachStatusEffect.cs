@@ -10,7 +10,8 @@ namespace CardWars.BattleEngine.Vanilla.Block;
 [DataTagType()]
 public record class AttachStatusEffectBlock(
 	[property: DataTag] EntityId CardId,
-	[property: DataTag] EntityId StatusEffectId
+	[property: DataTag] EntityId StatusEffectId,
+	[property: DataTag] EntityId? SourceCardId = null
 ) : IBlock;
 
 public sealed class AttachStatusEffectBlockHandler : IBlockHandler<AttachStatusEffectBlock>
@@ -22,6 +23,8 @@ public sealed class AttachStatusEffectBlockHandler : IBlockHandler<AttachStatusE
 
 		status.OwnerCardId = card.Id;
 		status.Data.Set("owner_card_id", new GuidTag(card.Id.Value));
+		if (request.SourceCardId is { } sourceCardId && sourceCardId != EntityId.None)
+			status.Data.Set("source_card_id", new GuidTag(sourceCardId.Value));
 		if (card.OwnerPlayerId is { } ownerPlayerId)
 			status.Data.Set("owner_player_id", new GuidTag(ownerPlayerId.Value));
 

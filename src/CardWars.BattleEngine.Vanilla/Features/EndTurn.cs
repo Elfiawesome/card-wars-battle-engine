@@ -104,7 +104,31 @@ public class EndOfTurnTickEvent : IEvent
 public class EndOfTurnTickEventHandler : IEventHandler<EndOfTurnTickEvent>
 {
 	public void Handle(Transaction context, EndOfTurnTickEvent request)
-		=> context.QueueEvent(new RoundEndedEvent() { TurnState = request.TurnState });
+	{
+		var cooldownBlocks = new List<IBlock>();
+
+		// Handle Ability Ticking
+		foreach (var card in context.State.OfType<GenericCard>())
+		{
+			if (card.Data.GetList("abilities") is not { } abilities) continue;
+
+			for (var index = 0; index < abilities.Items.Count; index++)
+			{
+				if (abilities.Items[index] is not CompoundTag ability) continue;
+
+				var cooldown = ability.GetInt("cooldown");
+				var max = ability.GetInt("cooldown_max");
+				if (cooldown >= max) continue;
+
+				cooldownBlocks.Add(new ModifyAbilityCooldownBlock(card.Id, index, 1));
+			}
+		}
+
+		if (cooldownBlocks.Count > 0)
+			context.ApplyBlockBatch(new BlockBatch(cooldownBlocks));
+
+		context.QueueEvent(new RoundEndedEvent() { TurnState = request.TurnState });
+	}
 }
 
 

@@ -160,6 +160,13 @@ public class UnitAttackEventHandler : IEventHandler<UnitAttackEvent>
 
 			if (attack.IsHit(targetSlot.Position, unitSlot.Position, out var spec))
 			{
+				context.QueueEvent(new UnitHitEvent()
+				{
+					AttackerId = attackerCard.Id,
+					TargetId = damagedUnitId,
+					IsSPAtk = attack.IsSpAtk
+				});
+
 				context.QueueEvent(new UnitTakeDamageEvent()
 				{
 					Amt = spec.Resolve(attackerCard.Atk),
@@ -175,6 +182,14 @@ public class UnitAttackEventHandler : IEventHandler<UnitAttackEvent>
 
 
 [DataTagType()]
+public class UnitHitEvent : IEvent
+{
+	[DataTag] public EntityId AttackerId { get; set; }
+	[DataTag] public EntityId TargetId { get; set; }
+	[DataTag] public bool IsSPAtk { get; set; }
+}
+
+[DataTagType()]
 public class UnitTakeDamageEvent : IEvent
 {
 	[DataTag] public int Amt { get; set; }
@@ -188,7 +203,7 @@ public class UnitTakeDamageEventHandler : IEventHandler<UnitTakeDamageEvent>
 	public void Handle(Transaction context, UnitTakeDamageEvent request)
 	{
 		if (context.State.Require<GenericCard>(request.DamagedUnitId) is not { } targetCard) return;
-		var newHp = new IntTag(targetCard.Hp - request.Amt);
+		var newHp = new IntTag(targetCard.Hp - Math.Max(0, request.Amt));
 		var batch = new BlockBatch([new SetCardDataBlock(request.DamagedUnitId, "hp", newHp)])
 		{
 			AnimationId = SharedIds.Animations.TakeDamage.ToString(),

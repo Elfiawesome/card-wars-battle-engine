@@ -328,6 +328,16 @@ public sealed class BatchAAbilityTests
 		Assert.Equal(5, damage.Amt);
 		new UnitTakeDamageEventHandler().Handle(new Transaction(registry, state), damage);
 		Assert.Equal(15, card.Hp);
+
+		var absorbed = new UnitTakeDamageEvent
+		{
+			DamagedUnitId = card.Id,
+			Amt = 6
+		};
+		def.Start(absorbed, statusContext);
+		Assert.True(absorbed.Amt <= 0);
+		new UnitTakeDamageEventHandler().Handle(new Transaction(registry, state), absorbed);
+		Assert.Equal(15, card.Hp);
 	}
 
 	private static ScriptBehaviour RegisterBehaviour(

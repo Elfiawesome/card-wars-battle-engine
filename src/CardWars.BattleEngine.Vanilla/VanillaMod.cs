@@ -110,6 +110,8 @@ public class VanillaMod : IBattleEngineMod
 		registry.BlockHandlers.Register(new AttachStatusEffectBlockHandler());
 		registry.BlockHandlers.Register(new DetachStatusEffectBlockHandler());
 		registry.BlockHandlers.Register(new SetStatusEffectDataBlockHandler());
+		registry.BlockHandlers.Register(new SetAbilityCooldownBlockHandler());
+		registry.BlockHandlers.Register(new ModifyAbilityCooldownBlockHandler());
 
 		// --- Behaviours ---
 		registry.Behaviours.Register<SummonUnitCardToUnitSlotBehaviour>(CardWarsIds.Vanilla("summon_unit_card_to_unit_slot_behaviour"));
@@ -182,6 +184,8 @@ public class VanillaMod : IBattleEngineMod
 		var dataDriven = registry.DataDriven;
 		dataDriven.Functions.Register(CardWarsIds.Vanilla("new_entity_id"), new NewEntityIdFunction());
 		dataDriven.Functions.Register(CardWarsIds.Vanilla("status_effect_data"), new StatusEffectDataFunction(registry));
+		dataDriven.Functions.Register(CardWarsIds.Vanilla("has_status_from"), new HasStatusFromFunction());
+		dataDriven.Functions.Register(CardWarsIds.Vanilla("ability_ready"), new AbilityReadyFunction());
 
 		dataDriven.ExpressionHandlers.Register(new LiteralExpressionHandler());
 		dataDriven.ExpressionHandlers.Register(new VariableExpressionHandler());
@@ -366,6 +370,18 @@ public class VanillaMod : IBattleEngineMod
 
 	private static void RegisterCardDefinitions(CardWarsDefinitions definitions, IReadOnlyList<ModContentResult> modContents, DataTagContext dataTags, Logger logger)
 	{
+		static void InitializeAbilities(CompoundTag card)
+		{
+			if (card.GetList("abilities") is not { } abilities) return;
+
+			foreach (var ability in abilities.Items.OfType<CompoundTag>())
+			{
+				if (!ability.Has("cooldown")) ability.Set("cooldown", 0);
+				if (!ability.Has("cooldown_max")) ability.Set("cooldown_max", 0);
+				if (!ability.Has("cooldown_fresh")) ability.Set("cooldown_fresh", false);
+			}
+		}
+
 		foreach (var content in modContents)
 		{
 			switch (content.Category)
@@ -375,6 +391,7 @@ public class VanillaMod : IBattleEngineMod
 					if (unitDataTag is null) continue;
 
 					unitDataTag.Set("card_type", "unit");
+					InitializeAbilities(unitDataTag);
 					// Set unit card's intrinsic behaviour
 					unitDataTag.Set("intrinsic_behaviours", new ListTag().Add(new CompoundTag().Set("resource", "cardwars:summon_unit_card_to_unit_slot_behaviour")));
 					// Set unit card's default unit targeting
@@ -389,6 +406,7 @@ public class VanillaMod : IBattleEngineMod
 					if (spellDataTag is null) continue;
 
 					spellDataTag.Set("card_type", "spell");
+					InitializeAbilities(spellDataTag);
 					definitions.CardDefinitions.Register(content.Id, spellDataTag);
 					logger.Info($"Registered Spell Card: {content.Id}");
 					break;
@@ -397,6 +415,7 @@ public class VanillaMod : IBattleEngineMod
 					if (heroDataTag is null) continue;
 
 					heroDataTag.Set("card_type", "hero");
+					InitializeAbilities(heroDataTag);
 					if (!heroDataTag.Has("lose_condition"))
 						heroDataTag.Set("lose_condition", dataTags.ToTag(new ContentPointer(Resource: HeroHrtLoseCondition.Id)));
 
