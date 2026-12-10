@@ -2,7 +2,7 @@
 	"name": "Kernel Pult",
 	"world": "Plants vs. Zombies",
 	"flavour_text": "My favorite insect? No, not the European Corn Borer. It's the butterfly!",
-	"hp": 999910,
+	"hp": 10,
 	"atk": 10,
 	"pt": 10,
 	"sp_atks": [
