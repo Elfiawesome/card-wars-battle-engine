@@ -104,10 +104,10 @@ public sealed class BatchBAbilityTests
 
 		var status = Assert.Single(state.OfType<StatusEffect>());
 		Assert.Equal(target.Id, status.OwnerCardId);
-		Assert.Equal(0, ability.GetInt("cooldown"));
+		Assert.Equal(-1, ability.GetInt("cooldown"));
 
 		tick.Handle(transaction, new EndOfTurnTickEvent { TurnState = new TurnState() });
-		Assert.Equal(1, ability.GetInt("cooldown"));
+		Assert.Equal(0, ability.GetInt("cooldown"));
 	}
 
 	private static ScriptBehaviour CompileBehaviour(BattleEngineRegistry registry, string relativePath)

@@ -125,6 +125,27 @@ public class EndOfTurnTickEventHandler : IEventHandler<EndOfTurnTickEvent>
 			}
 		}
 
+		// Tick status effects 
+		foreach (var status in context.State.OfType<StatusEffect>())
+		{
+			if (!status.Data.Has("turns")) continue;
+
+			var turns = status.Data.GetInt("turns");
+			if (turns <= 0) continue;
+
+			cooldownBlocks.Add(new SetStatusEffectDataBlock(
+				status.Id,
+				"turns",
+				new IntTag(turns - 1)));
+
+			if (turns <= 1)
+			{
+				if (!status.OwnerCardId.IsNone)
+					cooldownBlocks.Add(new DetachStatusEffectBlock(status.OwnerCardId, status.Id));
+				cooldownBlocks.Add(new RemoveEntityBlock(status.Id));
+			}
+		}
+
 		if (cooldownBlocks.Count > 0)
 			context.ApplyBlockBatch(new BlockBatch(cooldownBlocks));
 

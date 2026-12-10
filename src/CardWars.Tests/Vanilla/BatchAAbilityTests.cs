@@ -161,13 +161,18 @@ public sealed class BatchAAbilityTests
 			registry.DataDriven);
 		var context = TestSupport.CreateBehaviourContext(registry, state, status.Id);
 
+		var tick = new EndOfTurnTickEventHandler();
+		var transaction = new Transaction(registry, state);
+
 		burn.Start(new EndOfTurnTickEvent { TurnState = new TurnState() }, context);
 		context.CommitStagedBlocks();
+		tick.Handle(transaction, new EndOfTurnTickEvent { TurnState = new TurnState() });
 		Assert.Equal(1, status.Data.GetInt("turns"));
 		Assert.NotNull(state.Get<StatusEffect>(status.Id));
 
 		burn.Start(new EndOfTurnTickEvent { TurnState = new TurnState() }, context);
 		context.CommitStagedBlocks();
+		tick.Handle(transaction, new EndOfTurnTickEvent { TurnState = new TurnState() });
 		Assert.Null(state.Get<StatusEffect>(status.Id));
 		Assert.Empty(card.StatusEffectIds);
 	}

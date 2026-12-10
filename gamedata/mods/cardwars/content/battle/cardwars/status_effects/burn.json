@@ -1,5 +1,5 @@
 {
-	"name": "BURN",
+	"name": "Burn",
 	"texture": "cardwars:texture/icon/status_effects/burn",
 	"color": "#f97316",
 	"description": "Deal {amount} {cardwars:keyword/atk} over {turns} turns.",
@@ -9,5 +9,6 @@
 		}
 	],
 	"amount": 6,
-	"turns": 2
+	"turns": 2,
+	"turns_max": 2
 }
